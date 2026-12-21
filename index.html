@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>사업추진현황</title>
+<meta name="claude:search" content="여러 사업의 진행률과 주요 일정을 한 화면에서 보는 사업관리 대시보드입니다. 사업별 진행 막대, 사업을 골라 보는 D-day 일정 목록, 일정 달력(주요내용 기입), 계약 현황(용역·공사·관급자재 계약금액, 지급·반입 내역), 계약 만료 30일 미만 알림, 공사 관련 뉴스 목록과 포털 바로가기로 구성되며 탭 이름을 바꾸고 백업 파일로 내보내거나 가져올 수 있습니다. 프로젝트 현황판, 공정 관리 보드와 비슷합니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+
+</head>
+<body>
+<div class="brandbar"><div class="in">
+  <a class="brand" aria-label="충북개발공사"><img src="img/ci.png" alt="충북개발공사 CI" width="118" height="72"></a>
+  <div class="wx" id="wx" aria-label="시계·날씨·미세먼지"></div>
+  <div class="mgr" id="mgr"><img class="mgr-img" id="mgr-img" src="img/admin.jpg" alt="관리자 사진"><span class="mgr-k">관리자</span><span class="mgr-v">단지개발처 차장 <b>이장범</b></span></div>
+</div></div>
+<header class="hero"><div class="in">
+  <div class="topbar"><strong>사업관리 현황</strong><span id="today"></span></div>
+  <h1 id="headline"></h1>
+  <div class="kpis" id="kpis"></div>
+</div></header>
+<nav class="tabbar" aria-label="사업 선택"><div class="in tabs" id="tabs"></div><div class="in subtabs" id="subtabs"></div></nav>
+<div class="wrap">
+  <section class="collab" id="collab" aria-label="함께 작업" hidden></section>
+  <section class="rnp" id="rn" hidden></section>
+  <section class="rnp" id="xp" hidden></section>
+  <div class="dash" id="dash">
+  <div class="grid" id="mg">
+    <div>
+      <h2>사업별 진행 현황</h2>
+      <div id="projects"></div>
+      <p class="legend">막대는 실제 진행률, 검은 선은 오늘 기준 계획 진행률입니다. 진행률은 단계별 비중(기본계획 10·인허가 10·실시설계 15·발주 10·시공 45·준공 10%)으로 계산합니다: 완료한 단계 비중의 합 + 현재 단계 비중의 절반(시공 단계는 공사 공정률을 넣으면 45×공정률). 준공 뒤 '사업 완료'를 고르면 100%입니다. 현재 단계는 카드의 단계 선택 상자에서 고릅니다.</p>
+    </div>
+    <div>
+      <h2>다가오는 주요 일정</h2>
+      <div class="msbar" id="msbar" hidden><label for="ms-sel">사업 선택</label><select id="ms-sel"></select></div>
+      <ul class="ms" id="ms"></ul>
+    </div>
+  </div>
+  <section class="news" id="news" aria-label="충북개발공사 관련 뉴스" hidden></section>
+  <section class="cal" id="cal"></section>
+  </div>
+  <section class="svc" id="svc" hidden></section>
+  <section class="story jcp" id="jcp" hidden></section>
+  <section class="story card" id="card" hidden></section>
+  <section class="story" id="story"></section>
+  <p class="note">제천 제4산업단지·음성 휴먼스마트밸리·청주 밀레니엄타운은 2026년 11월, 보은 두 사업은 2026년 1월 사업관리카드 내용입니다. 청주 밀레니엄타운 계약은 계약대장(272건) 기준입니다. 사업 이름을 누르면 해당 사업만 모아 볼 수 있습니다. 달력 일정과 계약·자재·반입 내용은 아래 저장 위치에 저장됩니다.</p>
+  <div class="bk" id="bk"><strong>데이터 백업</strong><button class="cbtn" type="button" id="bkExp">내보내기</button><button class="cbtn" type="button" id="bkImp">가져오기</button><input type="file" id="bkFile" accept=".json,application/json" hidden><span class="bk-msg" id="bkMsg" role="status"></span></div>
+  <p class="sync" id="sync" role="status"></p>
+  <div class="ctoast" id="ctoast" role="status" aria-live="polite" hidden></div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
