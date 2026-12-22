@@ -522,9 +522,9 @@ form.jcf .jcb{display:flex;gap:8px;flex-wrap:wrap}
 .ordl .cbtn:disabled{opacity:.35;cursor:default}
 .rn-h2{margin-top:26px}
 #tabs .chip[draggable]{cursor:grab}
-#tabs .chip.dragging{opacity:.45}
-#tabs .chip.drop-b{box-shadow:inset 4px 0 0 var(--accent)}
-#tabs .chip.drop-a{box-shadow:inset -4px 0 0 var(--accent)}
+#tabs .chip.dragging,#subtabs .chip.dragging{opacity:.45}
+#tabs .chip.drop-b,#subtabs .chip.drop-b{box-shadow:inset 4px 0 0 var(--accent)}
+#tabs .chip.drop-a,#subtabs .chip.drop-a{box-shadow:inset -4px 0 0 var(--accent)}
 
 /* 뉴스 갱신 단추 */
 .news-head .news-ref{margin-left:auto;font-size:15px}
@@ -715,3 +715,39 @@ form.jcf .jcb{display:flex;gap:8px;flex-wrap:wrap}
 .collab .cl-w{font-weight:700;min-width:5em}
 .ctoast{position:fixed;right:20px;bottom:20px;z-index:60;max-width:420px;background:#00419a;color:#fff;border-radius:10px;padding:12px 16px;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 @media print{.collab,.ctoast{display:none!important}}
+/* 하위 탭 순서 (탭 이름 패널) */
+.rn-sub{display:flex;align-items:flex-end;gap:6px}
+.rn-sub label{flex:1}
+#subtabs .chip[draggable]{cursor:grab}
+/* 설계변경 */
+.dc-cbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 12px}
+.dc-cbar .dc-lbl{color:var(--sub);font-weight:700}
+.dc-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+.dc-head b{font-size:17px}
+.dc-head .btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}
+.dc-h{font-size:20px;margin:18px 0 6px;display:flex;align-items:center;gap:8px}
+.dc-h::before{content:"";width:14px;height:14px;border:3px solid var(--ink);border-radius:50%;box-shadow:2px 2px 0 var(--ink);flex:none}
+.dc-unit{text-align:right;margin:0 4px 4px;color:var(--sub)}
+.dct th,.dcr th{background:#e8eef8;color:#121a2b;text-align:center;white-space:nowrap}
+.dct td,.dcr td{text-align:center;vertical-align:middle}
+.dct td.on{background:var(--accent-soft)}
+.dct td.na,.dct th.na{color:var(--sub);opacity:.6}
+.dct td .dc-m{display:block;white-space:pre-wrap;text-align:left;min-width:7em}
+.dct td small.per{display:block}
+.dct .dc-note{color:var(--sub);white-space:nowrap}
+.dc-rv{font:inherit;font-weight:700;font-size:15px;border:1px solid transparent;background:none;color:inherit;border-radius:8px;padding:4px 10px;cursor:pointer}
+.dc-rv:hover,.dc-rv:focus-visible{border-color:var(--accent)}
+.dc-rv[aria-pressed="true"]{background:var(--accent);color:#fff}
+.dc-rv.add{color:var(--accent);border:1px dashed var(--accent)}
+.dc-rev{border-top:2px solid var(--line);margin-top:16px;padding-top:4px}
+.dcr .chg{color:#d42a2a}
+.dcr td.l{text-align:left;white-space:pre-wrap}
+.dcr td.over{color:var(--warn)}
+.dcr tr.on td{background:var(--accent-soft)}
+.dcr tr.tot td{font-weight:700;background:var(--surface2)}
+.dcr td.act{white-space:nowrap}
+.dcr td.act button{margin:0 2px}
+.svc-kpis b.save{color:#00419a}
+.svc-kpis b.over{color:var(--warn)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .dct th,:root:not([data-theme="light"]) .dcr th{background:#1e2c48;color:#e8edf6}}
+:root[data-theme="dark"] .dct th,:root[data-theme="dark"] .dcr th{background:#1e2c48;color:#e8edf6}

@@ -83,7 +83,7 @@
 
 ## 사업 추가·관리대장 탭 추가 (2026-12)
 - 사업 탭 줄 '+ 사업 추가'(`data-padd`) → 패널 `#xp`(폼 `#pjf`: 사업명·시작/종료일·진행률·단계·색 `--c0`~`--c9`, 기본값=안 쓰는 색). 저장 키 `biz-dash-projects-v1`=`[{n,c,s,e,p,g,del?}]`. `applyProjects()`가 data.js 사업(`BASEN`개) 뒤에 붙인다(사업 번호=BASEN+순번, 지운 사업은 `del:1`로 남겨 번호 유지, `order()`에서 제외). 추가한 사업은 빈 story를 갖고 '사업 정보 수정'으로 채운다(`stBase()`가 기준값). 사업 현황 위 '사업 삭제'(`data-prm/prmok/prmno`, 추가한 사업만).
-- 각 사업 하위 탭 끝 '+ 관리대장 탭 추가'(`data-xadd`) → 폼 `#xsf`(종류 용역관리/조성공사/공사관리/관급자재, 탭 이름 기본 `종류 (n)`). 저장 키 `biz-dash-xsets-v1`=`[{id:"x…",p,hd,label}]`, 데이터 키 `biz-dash-svc-<id>-v1`. `buildSets()`가 같은 종류 탭 뒤에 넣는다. 추가한 탭에만 '이 탭 삭제'(`data-xrm/xrmok/xrmno`, 데이터 키도 지움).
+- 각 사업 하위 탭 끝 '+ 관리대장 탭 추가'(`data-xadd`) → 폼 `#xsf`(종류 용역관리/조성공사/공사관리/관급자재/설계변경, 탭 이름 기본 `종류 (n)`). 저장 키 `biz-dash-xsets-v1`=`[{id:"x…",p,hd,label}]`, 데이터 키 `biz-dash-svc-<id>-v1`. `buildSets()`가 같은 종류 탭 뒤에 넣는다. 추가한 탭에만 '이 탭 삭제'(`data-xrm/xrmok/xrmno`, 데이터 키도 지움).
 - 두 키 모두 `allKeys`·백업·서버 db에 포함, 적용 시 `rebuildAll()`(사업·story·SETS·이름 다시 구성). 사업 탭 줄은 줄바꿈(`#tabs{flex-wrap:wrap}`).
 
 ## 파일에서 자동 추가 (2026-12)
@@ -119,6 +119,16 @@
 - 집행액(화면 표기 '총 지급액')=`gv(c)`: `py`가 있으면 지급액 합계(`g`도 그 값으로 저장), 없으면 `g`. 잔액=계약금액−총 지급액(음수면 빨간색). 지급 현황 화면은 관급자재의 반입과 같은 상태 변수(`msel` 선택 계약, `dedit`/`ddelAsk` 지급 수정·삭제)를 쓰고, 속성은 `data-ppick/pedit/pdel/pdelok/pno`, 폼 `#pf`, 선택 `#pay-sel`.
 - 자동 계산(저장하지 않고 화면에서 계산): 잔액=계약금액−총 지급액, 누계 지급액·누계 지급률(일자순), 기성률=집행액÷계약금액(관급자재는 ÷(계약금액+조달수수료)), 계약금액=단가×수량(관급자재), 합계금액=계약금액+조달수수료, 반입합계=검수+미검수, 잔여수량=계약수량−반입합계, 검수금액=검수량×계약단가.
 - 계약 만료 임박: 상태가 준공이 아니고 기성률 100% 미만이며 종료일까지 0~29일 남은 항목만(`expItems()`).
+
+## 설계변경 탭 (2026-12)
+- 종류 `설계변경`(`HDS`·`HDK`에 추가). 사업마다 기본 빈 탭 `dc<사업 번호>`(키 `biz-dash-svc-dc<p>-v1`)를 `buildSets()`가 만들고, '+ 관리대장 탭 추가'로 더 만들 수 있다. `expItems()`는 이 종류를 건너뛴다.
+- 항목=계약 `{n, b, cv:[{id, d(계약·변경일), ca(공사 금액 원), ma(자재 금액 원), s, e(공사기간), m(주요내용), rs:[{id, g(구분), r(변경사유), a0(당초 원), a1(변경 원), bg(비고·설계변경근거)}]}]}`. `cv[0]`=최초. 화면·입력은 천원(`dcK`/`dcIn`/`dcWon`, 감소는 △).
+- `renderDc()`: 계약 선택 칩(`data-dcpick`, '+ 계약 추가' `data-dcnew` → `#dccf`), KPI, '변경계약 현황' 표 `.dct`(구분·최초·제n회(최소 6회까지 빈 칸)·비고=최초 대비 변동, 머리 `data-dcrev=k`, 다음 차수 '제n회 +' `data-dcvnew` → `#dcvf`, 앞 차수 값을 미리 넣음). 차수를 누르면 `dcRevPanel()`(이 차수 수정 `data-dcvedit`, 삭제 `data-dcdel="v"`, 제1회 이후는 설계변경 사유서 표 `.dcr`+합계+사유 폼 `#dcrf`, 사유 수정 `data-dcre`, 삭제 `data-dcdel="r:i"`, 확인 `data-dcdelok/dcdelno`). 상태 `dcC`(계약)·`dcRev`(차수, -1 없음)·`dcMode`(cnew/cedit/vnew/vedit)·`dcRe`·`dcDel`·`dcMsg`, 하위 탭을 바꾸면 초기화.
+- 파일에서 자동 채우기: 같은 `fx` 상자·끌어다 놓기를 쓰고 `fxBox`/`fxAdd`/`fxRun`이 `설계변경`이면 `dcFxBox`/`dcAdd`/`dcPrompt`·`dcRows`로 간다. 결과 `{contracts:[{n,b,cv:[{no,d,ca,ma,s,e,m,rs}]}]}` → 차수별 미리보기 행(금액 천원, 같은 계약·차수가 있으면 기본 해제·켜면 덮어씀). 문서에 없는 금액·기간은 앞 차수 값.
+
+## 관리대장(하위) 탭 순서 (2026-12)
+- 저장 키 `biz-dash-suborder-v1`(`UKEY`)=`[{p, o:[묶음 id…]}]`(기본 순서면 그 사업 항목 없음). `setsOf(p)`가 순서대로 돌려주고 하위 탭·탭 이름 패널이 따른다. 사업 현황·사업관리카드·세부추진일정은 앞에 고정.
+- 바꾸기: 하위 탭 끌어다 놓기(`#subtabs .chip[draggable]`, `sdrag`), '탭 이름·순서 수정' 패널의 ▲▼(`data-smv="<사업>:<id>:<새 위치>"`), '원래 순서로'(`data-sreset`). `moveSub()`. `allKeys` 등에 포함.
 
 ## 함께 작업 (2026-12)
 - 아티팩트 선언에 `user:{scopes:["profile"]}`·`room:{}` 추가: `{assets:{}, db:{}, downloads:{}, sample:{images:true,webSearch:true}, user:{scopes:["profile"]}, room:{}}`.
