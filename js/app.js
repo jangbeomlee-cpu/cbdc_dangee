@@ -450,18 +450,31 @@
   buildSets();
   var sub="main",sedit=-1,sdelAsk=-1,svc=[],cur=null,msel=-1,dedit=-1,ddelAsk=-1;
   function setOf(){return SETS.filter(function(S){return S.id===sub;})[0]||null;}
-  function ssave(){put(cur.key);if(cur&&(cur.hd==="설계변경"||cur.hd==="조성공사"||cur.hd==="공사관리"))dcSync(cur.p,true);}
+  function ssave(){put(cur.key);if(cur&&(cur.hd==="설계변경"||cur.hd==="조성공사"||cur.hd==="공사관리"||cur.hd==="관급자재"))dcSync(cur.p,true);}
   /* 설계변경 → 공사 계약금액 자동 반영: 같은 사업의 조성공사·공사관리 항목 중 공사명이 같은(공백·대소문자 무시) 것은
      계약금액(a)을 설계변경 탭 마지막 차수의 공사 금액(ca가 있는 마지막 차수)으로 바꾸고 dv=차수 번호를 붙인다.
      연결이 끊기면 dv만 지운다(금액은 그대로). 바뀐 묶음 키를 돌려주고, save면 저장한다. */
   function dcNm(n){return String(n||"").replace(/\s+/g,"").toLowerCase();}
-  function dcFinal(c){/* 금액(공사+자재)이 있는 마지막 차수 */
-    var V=Array.isArray(c.cv)?c.cv:[],ok=function(x){return x!=null&&x!==""&&isFinite(+x);};
-    for(var k=V.length-1;k>=0;k--){var v=V[k];if(v&&(ok(v.ca)||ok(v.ma)))return {k:k,a:Math.round((ok(v.ca)?+v.ca:0)+(ok(v.ma)?+v.ma:0))};}
-    return null;}
+  function dcFinal(c){var V=Array.isArray(c.cv)?c.cv:[];for(var k=V.length-1;k>=0;k--){if(V[k]&&V[k].ca!=null&&V[k].ca!==""&&isFinite(+V[k].ca))return {k:k,a:Math.round(+V[k].ca)};}return null;}
+  /* 자재 금액: 같은 사업 관급자재 탭의 합계금액(계약금액+조달수수료). 계약의 mk=[관급자재 묶음 id]로 고르고,
+     없으면 공사명에 'n공구'가 있고 같은 공구 탭이 있으면 그 탭, 아니면 그 사업 관급자재 탭 전부. 자재가 하나도 없으면 null(직접 입력). */
+  function dcMatSets(p,c){
+    var L=SETS.filter(function(S){return S.p===p&&S.hd==="관급자재";});
+    if(Array.isArray(c.mk))return L.filter(function(S){return c.mk.indexOf(S.id)>=0;});
+    var g=String(c.n||"").match(/(\d+)\s*공구/);
+    if(g&&L.length>1){var f=L.filter(function(S){return new RegExp("(^|\\D)"+g[1]+"\\s*공구").test(S.label);});if(f.length)return f;}
+    return L;
+  }
+  function dcMatSum(p,c){var L=dcMatSets(p,c),t=0,n=0;L.forEach(function(S){(S.data||[]).forEach(function(m){t+=(+m.a||0)+(+m.fee||0);n++;});});return n?Math.round(t):null;}
   function dcMap(p){var m={};SETS.forEach(function(S){if(S.p===p&&S.hd==="설계변경")(S.data||[]).forEach(function(c){var f=c&&dcFinal(c),k=c&&dcNm(c.n);if(f&&k&&!m[k])m[k]=f;});});return m;}
   function dcSync(p,save){
-    var m=dcMap(p),ch=[];
+    var ch=[];
+    SETS.forEach(function(S){/* 설계변경 마지막 차수의 자재 금액 = 관급자재 합계 */
+      if(S.p!==p||S.hd!=="설계변경")return;var hit=false;
+      (S.data||[]).forEach(function(c){var V=Array.isArray(c.cv)?c.cv:[],l=V[V.length-1],t=l?dcMatSum(p,c):null;if(l&&t!=null&&l.ma!==t){l.ma=t;hit=true;}});
+      if(hit)ch.push(S.key);
+    });
+    var m=dcMap(p);
     SETS.forEach(function(S){
       if(S.p!==p||(S.hd!=="조성공사"&&S.hd!=="공사관리"))return;var hit=false;
       (S.data||[]).forEach(function(c){
@@ -2265,7 +2278,7 @@
   var dcC=0,dcRev=-1,dcMode="",dcRe=-1,dcDel="",dcMsg="";
   function dcReset(){dcMode="";dcRe=-1;dcDel="";dcMsg="";}
   function dcEditing(){return !!dcMode||dcRe>=0;}
-  function dcK(n){if(n==null||n==="")return "";var v=+n/1000;return (v<0?"△":"")+qf(Math.abs(v));} /* 원 → 천원 표기, 음수는 △ */
+  function dcK(n){if(n==null||n==="")return "";var v=Math.round(+n/1000);return (v<0?"△":"")+won(Math.abs(v));} /* 원 → 천원 표기, 음수는 △ */
   function dcIn(n){return n==null||n===""?"":Math.round(+n)/1000;}  /* 입력 칸 값(천원) */
   function dcWon(v){v=String(v==null?"":v).replace(/[,\s]/g,"").replace(/^△/,"-");if(v==="")return null;var n=+v;return isFinite(n)?Math.round(n*1000):null;}
   function dcNum(x){return x==null||x===""?null:+x;}
@@ -2274,7 +2287,7 @@
   function dcPer(v){return v.s||v.e?dots(v.s||"")+" ~ "+dots(v.e||""):"";}
   function dcDays(a,b){if(!a||!b)return null;var x=d(a),y=d(b);return isNaN(x)||isNaN(y)?null:Math.round((y-x)/864e5);}
   function dcTot(v){var a=dcNum(v.ca),b=dcNum(v.ma);return a==null&&b==null?null:(a||0)+(b||0);}
-  function dcDiff(a,b){if(a==null||b==null)return "";var x=b-a;return x===0?"변동 없음":(x>0?"증 ":"감 ")+qf(Math.abs(x)/1000);}
+  function dcDiff(a,b){if(a==null||b==null)return "";var x=b-a;return x===0?"변동 없음":(x>0?"증 ":"감 ")+won(Math.round(Math.abs(x)/1000));}
   function dcRsSum(rs){var o={a0:0,a1:0,n0:0,n1:0};rs.forEach(function(r){if(dcNum(r.a0)!=null){o.a0+=+r.a0;o.n0++;}if(dcNum(r.a1)!=null){o.a1+=+r.a1;o.n1++;}});return o;}
   function dcInc(r){var a=dcNum(r.a0),b=dcNum(r.a1);return a==null&&b==null?null:(b||0)-(a||0);}
   function renderDc(){
@@ -2291,7 +2304,8 @@
     var V=dcCv(c),n=V.length,v0=V[0],vl=V[n-1],t0=dcTot(v0),tl=dcTot(vl);
     var lk=dcLinks(cur.p,c.n),fz=dcFinal(c);
     h+='<div class="dc-head"><div><b>'+esc(c.n)+'</b>'+(c.b?' <span class="per">'+esc(c.b)+'</span>':'')+
-      '<p class="dc-link'+(lk.length?' on':'')+'">'+(lk.length?'공사관리 연결: '+esc(lk.join(", "))+'의 같은 공사명 계약금액을 '+(fz?esc(dcName(fz.k))+' 금액(공사+자재 '+esc(won(fz.a))+'원)':'공사+자재 금액')+'으로 자동 반영합니다.':'같은 사업 조성공사·공사관리 탭에 공사명이 똑같은 계약이 있으면 계약금액이 최종 변경 금액(공사+자재)으로 자동 반영됩니다.')+'</p></div><div class="btns">'+
+      '<p class="dc-link'+(lk.length?' on':'')+'">'+(lk.length?'공사관리 연결: '+esc(lk.join(", "))+'의 같은 공사명 계약금액을 '+(fz?esc(dcName(fz.k))+' 공사 금액('+esc(won(fz.a))+'원)':'공사 금액')+'으로 자동 반영합니다.':'같은 사업 조성공사·공사관리 탭에 공사명이 똑같은 계약이 있으면 계약금액이 최종 변경 공사 금액으로 자동 반영됩니다.')+'</p>'+
+      (function(){var ms=dcMatSets(cur.p,c),t=dcMatSum(cur.p,c);return '<p class="dc-link'+(t!=null?' on':'')+'">'+(t!=null?'자재 금액: '+esc(ms.map(function(S){return S.label;}).join(", "))+' 합계금액 '+esc(won(t))+'원을 마지막 차수에 적용합니다.':(ms.length?'자재 금액: 연결한 관급자재 탭('+esc(ms.map(function(S){return S.label;}).join(", "))+')에 자재가 없어 직접 입력한 값을 씁니다.':'자재 금액: 연결한 관급자재 탭이 없어 직접 입력한 값을 씁니다.'))+'</p>';})()+'</div><div class="btns">'+
       (dcDel==="c"?'<b>이 계약과 모든 변경 내역·사유서를 지울까요?</b><button class="warn" type="button" data-dcdelok="1">삭제 확인</button><button class="cbtn" type="button" data-dcdelno="1">취소</button>':
       '<button class="cbtn" type="button" data-dcedit="1">계약 정보 수정</button><button class="cbtn" type="button" data-dcdel="c">계약 삭제</button>')+'</div></div>';
     if(dcMode==="cedit")h+=dcCForm(c);
@@ -2311,7 +2325,7 @@
     }
     h+='<th>비고</th></tr></thead><tbody>'+
       row("",function(v){return esc(dcK(v.ca));},esc(dcDiff(dcNum(v0.ca),dcNum(vl.ca))),'<th rowspan="2" scope="rowgroup">금액<br>(천원)</th><th scope="row">공사</th>')+
-      row("",function(v){return esc(dcK(v.ma));},esc(dcDiff(dcNum(v0.ma),dcNum(vl.ma))),'<th scope="row">자재</th>')+
+      row("",function(v,k){return esc(dcK(v.ma))+(k===n-1&&dcMatSum(cur.p,c)!=null?'<small class="per">관급자재 합산</small>':'');},esc(dcDiff(dcNum(v0.ma),dcNum(vl.ma))),'<th scope="row">자재</th>')+
       row("공사기간",function(v,k){var t=dcPer(v),pd=k>0?dcDays(V[k-1].e,v.e):null;return esc(t)+(pd?'<small class="per">'+(pd>0?"+":"")+pd+'일</small>':'');},ext?esc((ext>0?"연장 ":"단축 ")+Math.abs(ext)+"일"):"")+
       row("주요내용",function(v){return '<span class="dc-m">'+esc(v.m||"")+'</span>';},"")+
       row("변경일",function(v){return esc(v.d?dots(v.d):"");},"")+
@@ -2326,6 +2340,8 @@
     return '<form class="rnf dcf" id="dccf"><fieldset><legend>'+(nw?"계약 추가 (최초 계약 내용)":"계약 정보 수정")+'</legend>'+
       '<label class="w2"><span>계약명(공사명)</span><input name="n" required maxlength="120" value="'+esc(nw?"":c.n)+'"></label>'+
       '<label><span>업체(선택)</span><input name="b" maxlength="120" value="'+esc(nw?"":c.b||"")+'"></label>'+
+      (!nw?(function(){var L=SETS.filter(function(S){return S.p===cur.p&&S.hd==="관급자재";}),on=dcMatSets(cur.p,c).map(function(S){return S.id;});
+        return L.length?'<div class="dc-mk w2"><span>자재 금액에 합산할 관급자재 탭</span>'+L.map(function(S){return '<label class="cc"><input type="checkbox" name="mk" value="'+esc(S.id)+'"'+(on.indexOf(S.id)>=0?" checked":"")+'> '+esc(S.label)+'</label>';}).join("")+'</div>':'';})():'')+
       (nw?'<label><span>계약일</span><input type="date" name="d"></label><label><span>공사 금액(천원)</span><input type="number" step="any" name="ca"></label><label><span>자재 금액(천원)</span><input type="number" step="any" name="ma"></label>'+
         '<label><span>공사 시작일</span><input type="date" name="s"></label><label><span>공사 종료일</span><input type="date" name="e"></label><label class="w2"><span>주요내용</span><textarea name="m" rows="2" maxlength="500"></textarea></label>':'')+
       '</fieldset><div class="btns"><button class="add" type="submit">'+(nw?"계약 추가":"저장")+'</button><button class="cbtn" type="button" data-dcx="1">취소</button></div></form>';
@@ -2336,7 +2352,8 @@
     return '<form class="rnf dcf" id="dcvf" data-k="'+k+'"><fieldset><legend>'+dcName(k)+(nw?" 변경계약 추가":" 수정")+'</legend>'+
       '<label><span>'+(k===0?"계약일":"변경일")+'</span><input type="date" name="d" value="'+esc(v.d||"")+'"></label>'+
       '<label><span>공사 금액(천원)</span><input type="number" step="any" name="ca" value="'+esc(dcIn(v.ca))+'"></label>'+
-      '<label><span>자재 금액(천원)</span><input type="number" step="any" name="ma" value="'+esc(dcIn(v.ma))+'"></label>'+
+      (function(){var cc=svc[dcC],last=cc&&k>=dcCv(cc).length-1,t=last&&cc?dcMatSum(cur.p,cc):null;
+        return '<label><span>자재 금액(천원)'+(t!=null?' · 관급자재 합산':'')+'</span><input type="number" step="any" name="ma" value="'+esc(dcIn(t!=null?t:v.ma))+'"'+(t!=null?' readonly title="관급자재 탭 합계금액이 자동으로 들어갑니다"':'')+'></label>';})()+
       '<label><span>공사 시작일</span><input type="date" name="s" value="'+esc(v.s||"")+'"></label><label><span>공사 종료일</span><input type="date" name="e" value="'+esc(v.e||"")+'"></label>'+
       '<label class="w2"><span>주요내용</span><textarea name="m" rows="2" maxlength="500">'+esc(v.m||"")+'</textarea></label>'+
       '</fieldset>'+(nw?'<p class="legend xs0">금액·기간은 앞 차수 값을 미리 넣었습니다. 바뀐 값으로 고쳐 주세요.</p>':'')+
@@ -2395,7 +2412,9 @@
     e.preventDefault();var q=function(k){return f.elements[k]?String(f.elements[k].value).trim():"";},c=svc[dcC];
     if(f.id==="dccf"){
       if(!q("n"))return;
-      if(dcMode==="cedit"&&c){c.n=q("n").slice(0,120);c.b=q("b").slice(0,120);dcReset();dcSave("계약 정보를 저장했습니다.");return;}
+      if(dcMode==="cedit"&&c){c.n=q("n").slice(0,120);c.b=q("b").slice(0,120);
+        if(f.querySelector('input[name="mk"]'))c.mk=Array.prototype.filter.call(f.querySelectorAll('input[name="mk"]'),function(x){return x.checked;}).map(function(x){return x.value;});
+        dcReset();dcSave("계약 정보를 저장했습니다.");return;}
       svc.push({n:q("n").slice(0,120),b:q("b").slice(0,120),cv:[{id:newId("v"),d:q("d"),ca:dcWon(q("ca")),ma:dcWon(q("ma")),s:q("s"),e:q("e"),m:q("m").slice(0,500),rs:[]}]});
       dcC=svc.length-1;dcRev=-1;dcReset();dcSave("계약을 추가했습니다. 변경계약은 표의 '제1회 +'로 추가하세요.");return;
     }

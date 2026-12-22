@@ -754,3 +754,4 @@ form.jcf .jcb{display:flex;gap:8px;flex-wrap:wrap}
 .dc-link{margin:4px 0 0;color:var(--sub);font-size:15px}
 .dc-link.on{color:var(--ok)}
 small.dvm{display:block;color:var(--ok)}
+.dc-mk{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.dc-mk>span{width:100%;color:var(--sub)}
