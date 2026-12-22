@@ -414,11 +414,13 @@
     csave();csel=f.d.value;var x=d(csel);cy=x.getFullYear();cm=x.getMonth();renderCal();
   });
 
+  /* 사업비 산출 기본값: 보은 지역활력타운·비룡호수 사업비 산출(2026.12 수정 검토자료) */
+  var BC_DEF={2:[{"m":1,"u":"억원"},{"id":"bb0","h":"","n":"사업비","a":28100000000,"r":"","t":1},{"id":"bb1","h":"","n":"보상비","a":3300000000,"r":"보은군 산출","kw":"보상"},{"id":"bb2","h":"","n":"S/W","a":400000000,"r":"창업, 브랜딩 등","kw":"창업,브랜딩,소프트웨어"},{"id":"bb3","h":"","n":"위수탁 수수료","a":1675000000,"r":"현재 위수탁 협약서 기준(253.79×6%)"},{"id":"bb4","h":"","n":"국비(기반시설)","a":1825000000,"r":"도로, 지하시설물, 공원, 조경"},{"id":"bb5","h":"","n":"국비(커뮤니티)","a":1355000000,"r":"커뮤니티시설"},{"id":"bb6","h":"조성비","n":"토목공사비","a":4341000000,"r":"2028년 착공 기준(물가상승률 반영)","kw":"토목공사,조성공사,기반시설공사"},{"id":"bb7","h":"조성비","n":"상수원인자부담금","a":104000000,"r":"70세대 × 2.0인/세대 × 402/1000(원단위) × 1,857,000원(보은군 조례단가)"},{"id":"bb8","h":"조성비","n":"하수원인자부담금","a":137000000,"r":"70세대 × 2.0인/세대 × 402/1000(원단위) × 0.85(유수율) × 0.9(오수전환율) × 1.1(지하수 포함) × 2,911,000원(보은군 조례단가)"},{"id":"bb9","h":"조성비","n":"농지보전부담금","a":287000000,"r":"22,267㎡"},{"id":"bb10","h":"조성비","n":"국비","a":-1825000000,"r":"국비(기반시설) 금액 제외"},{"id":"bb11","h":"조성비","n":"건축+기타","a":14560000000,"r":"","kw":"건축공사,건축물,모듈러"},{"id":"bb12","h":"용역비+기타","n":"설계비","a":450000000,"r":"보은군 공모자료 기준 산출금액","kw":"건축설계,설계공모"},{"id":"bb13","h":"용역비+기타","n":"사전기획","a":25000000,"r":"보은군 공모자료 기준 산출금액","kw":"사전기획,건축기획"},{"id":"bb14","h":"용역비+기타","n":"설계의도구현","a":25000000,"r":"보은군 공모자료 기준 산출금액","kw":"설계의도"},{"id":"bb15","h":"용역비+기타","n":"설계공모보상비","a":50000000,"r":"보은군 공모자료 기준 산출금액","kw":"공모보상"},{"id":"bb16","h":"용역비+기타","n":"설계경제성","a":36000000,"r":"보은군 공모자료 기준 산출금액","kw":"설계경제성,경제성검토,VE"},{"id":"bb17","h":"용역비+기타","n":"설계안전성","a":25000000,"r":"보은군 공모자료 기준 산출금액","kw":"설계안전성,안전성검토"},{"id":"bb18","h":"용역비+기타","n":"감리비","a":1000000000,"r":"상주감리, 18개월 기준","kw":"감리"},{"id":"bb19","h":"용역비+기타","n":"각종 인증","a":100000000,"r":"보은군 공모자료 기준 산출금액","kw":"인증"},{"id":"bb20","h":"용역비+기타","n":"재해","a":30000000,"r":"계약금액","kw":"재해영향,재해예방"},{"id":"bb21","h":"용역비+기타","n":"토목설계/인허가","a":500000000,"r":"추정금액","kw":"실시설계,구역지정,지구지정,인허가"}],3:[{"m":1,"u":"천원"},{"id":"br0","h":"","n":"총공사비","a":6379531000,"r":"위수탁 협약(예정)","t":1},{"id":"br1","h":"부지매입비 · 용지비","n":"보상비","a":461283000,"r":"실 집행금액 반영(보은군)","kw":"보상"},{"id":"br2","h":"용역비","n":"설계","a":645990000,"r":"계약금액 반영","kw":"실시설계,기본설계,설계용역"},{"id":"br3","h":"용역비","n":"재해","a":32679000,"r":"계약금액 반영","kw":"재해영향"},{"id":"br4","h":"용역비","n":"현황측량","a":14386000,"r":"실 집행금액 반영","kw":"현황측량"},{"id":"br5","h":"용역비","n":"문화재","a":null,"r":"지표조사(영향진단) 3만 제곱미터 미만, 사업지구 인근 유존지역 없음","kw":"문화재,지표조사"},{"id":"br6","h":"용역비","n":"산지복구감리","a":null,"r":"산지 해당없음(전, 답), 1만 제곱미터 미만"},{"id":"br7","h":"용역비","n":"지적확정측량","a":null,"r":"대상사업 아님, 토지면적 1만 제곱미터 미만"},{"id":"br8","h":"용역비","n":"기술지도(재해예방기술지도)","a":10000000,"r":"공사기간에 따라 금액 변경(2회/월), 인건비 160,000/회 × 2(건축+전기)","kw":"기술지도,재해예방"},{"id":"br9","h":"용역비","n":"폐기물","a":10000000,"r":"추정금액, 현장 확인 결과 가옥은 없으나 공사 시 발견되는 지장물을 고려하여 금액 반영 필요","kw":"폐기물"},{"id":"br10","h":"용역비","n":"GIS DB 구축","a":20000000,"r":"설계내역서 기준(견적가)","kw":"GIS"},{"id":"br11","h":"부담금","n":"상수원인자부담금","a":29149000,"r":"14세대 × 2.0인/세대 × 476/1000(원단위) × 2,187,000원(괴산군 고시단가)"},{"id":"br12","h":"부담금","n":"하수원인자부담금","a":20594000,"r":"14세대 × 2.0인/세대 × 285/1000(원단위) × 1.15(지하수 포함) × 2,244,000원(고시단가)"},{"id":"br13","h":"부담금","n":"농지보전부담금","a":32502000,"r":"16,100원/㎡(개별공시지가) × 30% × 6,739㎡"},{"id":"br14","h":"부담금","n":"표준시설부담금(한전)","a":15000000,"r":"가공 14세대 × 9kW, 사용전검사비"},{"id":"br15","h":"기타 부대비","n":"인지세/조달수수료","a":155000,"r":"실 집행금액 반영"},{"id":"br16","h":"기타 부대비","n":"지적측량","a":664000,"r":"실 집행금액 반영","kw":"지적측량"},{"id":"br17","h":"기타 부대비","n":"추가(수수료/측량)","a":1000000,"r":"추정금액"},{"id":"br18","h":"공사비","n":"토목","a":1000000000,"r":"개략 공사비(오수는 스마트팜 연계)","kw":"토목공사,조성공사,기반시설공사"},{"id":"br19","h":"공사비","n":"건축+기타","a":3780685000,"r":"","kw":"건축공사,건축물,모듈러"},{"id":"br20","h":"감리비","n":"건축감리","a":246656000,"r":"상주감리, 12개월 기준","kw":"감리"},{"id":"br21","h":"예비비","n":"예비비","a":100000000,"r":""}]};
   var SETS0=DASH_DATA.SETS_BASE,SETS=[];
   SETS0.forEach(function(S){S.hd=S.hd||"용역관리";S.kinds=S.kinds||["공사","용역"];});
   /* 관리대장 탭 추가: 저장 키 biz-dash-xsets-v1 = [{id:"x…",p:사업 번호,hd:용역관리|조성공사|공사관리|관급자재,label}] */
-  var XKEY="biz-dash-xsets-v1",xs=[],HDS=["용역관리","조성공사","공사관리","관급자재","설계변경"];
-  var HDK={"용역관리":["공사","용역"],"조성공사":["공사"],"공사관리":["공사"],"관급자재":["관급자재"],"설계변경":["설계변경"]};
+  var XKEY="biz-dash-xsets-v1",xs=[],HDS=["용역관리","조성공사","공사관리","관급자재","설계변경","사업비"];
+  var HDK={"용역관리":["공사","용역"],"조성공사":["공사"],"공사관리":["공사"],"관급자재":["관급자재"],"설계변경":["설계변경"],"사업비":["사업비"]};
   try{xs=JSON.parse(localStorage.getItem(XKEY)||"[]")||[];}catch(e){xs=[];}
   function xsOk(){return (Array.isArray(xs)?xs:[]).filter(function(o){return o&&typeof o.id==="string"&&/^x[a-z0-9]{1,20}$/.test(o.id)&&projects[o.p]&&HDS.indexOf(o.hd)>=0;});}
   function buildSets(){/* 사업마다 기본 묶음(data.js) → 없는 기본 탭(용역관리·조성공사·관급자재) → 직접 추가한 탭(같은 종류 뒤). 이미 있는 묶음 객체는 그대로 쓴다. */
@@ -437,6 +439,7 @@
       if(!has(p,"조성공사")&&!out.some(function(S){return S.id==="c"+p;}))take(mk("c"+p,p,"조성공사","조성공사",["공사"]));
       if(!has(p,"관급자재"))take(mk("m"+p,p,"관급자재","관급자재",["관급자재"]));
       if(!has(p,"설계변경"))take(mk("dc"+p,p,"설계변경","설계변경",["설계변경"]));
+      if(BC_DEF[p]&&!has(p,"사업비")){var B=mk("bc"+p,p,"사업비","사업비 산출",["사업비"]);B.data=JSON.parse(JSON.stringify(BC_DEF[p]));take(B);}
       X.filter(function(o){return o.p===p;}).forEach(function(o){
         var S=old[o.id]||mk(o.id,p,o.hd,String(o.label||o.hd).slice(0,40),HDK[o.hd].slice());
         var at=-1;out.forEach(function(T,k){if(T.p===p&&T.hd===o.hd)at=k;});
@@ -1308,6 +1311,7 @@
   function renderSvc0(){
     if(cur.hd==="관급자재"){renderMat();return;}
     if(cur.hd==="설계변경"){renderDc();return;}
+    if(cur.hd==="사업비"){renderBc();return;}
     var el=document.getElementById("svc"),A=0,G=0,fin=0,cn=0,hl=false;
     svc.forEach(function(c){A+=c.a||0;G+=gv(c);if(c.st==="준공")fin++;if((c.k||"용역")==="공사")cn++;if(c.hl)hl=true;});
     if(msel>=svc.length)msel=-1;
@@ -1504,7 +1508,7 @@
   });
   function expItems(){
     var soon=[];
-    SETS.forEach(function(S){if(S.hd==="설계변경")return;S.data.forEach(function(c){
+    SETS.forEach(function(S){if(S.hd==="설계변경"||S.hd==="사업비")return;S.data.forEach(function(c){
       if(c.st==="준공"||rt(c)>=100)return;
       var n=Math.round((d(c.e)-today)/864e5);
       if(n>=0&&n<30)soon.push({c:c,S:S,n:n});
@@ -2292,7 +2296,7 @@
      항목 = 계약 {n:계약명, b:업체, cv:[{id, d:계약(변경)일, ca:공사 금액(원), ma:자재 금액(원), s,e:공사기간, m:주요내용,
        rs:[{id, g:구분, r:변경사유, a0:당초(원), a1:변경(원), bg:비고(설계변경근거)}]}]}. cv[0]=최초 계약. 화면 금액은 천원. */
   var dcC=0,dcRev=-1,dcMode="",dcRe=-1,dcDel="",dcMsg="";
-  function dcReset(){dcMode="";dcRe=-1;dcDel="";dcMsg="";}
+  function dcReset(){dcMode="";dcRe=-1;dcDel="";dcMsg="";if(typeof bcReset==="function")bcReset();}
   function dcEditing(){return !!dcMode||dcRe>=0;}
   function dcK(n){if(n==null||n==="")return "";var v=Math.round(+n/1000);return (v<0?"△":"")+won(Math.abs(v));} /* 원 → 천원 표기, 음수는 △ */
   function dcIn(n){return n==null||n===""?"":Math.round(+n)/1000;}  /* 입력 칸 값(천원) */
@@ -2519,6 +2523,129 @@
     fx.msg=n?n+"개 차수를 채웠습니다."+(skip?" 계약명·차수가 빠진 "+skip+"건은 남겨 두었습니다.":""):(skip?"계약명과 차수를 채워야 합니다.":"채울 차수를 고르세요.");
     renderSvc();
   }
+  /* ===== 사업비 산출 (hd "사업비") =====
+     data = [{m:1,u:"억원"|"천원"|"원"}(표시 단위) , 항목 {id,h(항목),n(세부항목),a(계획 원),r(산출근거),t?:1(문서 합계 행, 합산 안 함),kw?(연결 키워드, 쉼표),ln?:[{s,n}](직접 고른 계약),ca?(계약 직접 입력 원),x?:1(추가 항목)}]
+     계약 = ca가 있으면 그 값, 아니면 연결된 계약(같은 사업 용역관리·조성공사·공사관리·관급자재 탭)의 계약금액 합. 잔여 = 계획 − 계약. */
+  var bcEdit=-1,bcDel=-1,bcMsg="",bcRsAsk=false;
+  function bcReset(){bcEdit=-1;bcDel=-1;bcMsg="";bcRsAsk=false;}
+  function bcMeta(){return svc.filter(function(o){return o&&o.m===1;})[0]||null;}
+  function bcItems(){return svc.filter(function(o){return o&&o.m!==1;});}
+  function bcUnit(){var m=bcMeta();return m&&(m.u==="억원"||m.u==="천원"||m.u==="원")?m.u:"천원";}
+  function bcDiv(u){return u==="억원"?1e8:u==="천원"?1000:1;}
+  function bcFmt(v,u){if(v==null||v===""||!isFinite(+v))return "";u=u||bcUnit();var x=+v/bcDiv(u),s=x<0?"−":"";x=Math.abs(x);
+    return s+(u==="억원"?x.toLocaleString("ko-KR",{minimumFractionDigits:2,maximumFractionDigits:2}):won(Math.round(x)));}
+  function bcIn(v){if(v==null||v===""||!isFinite(+v))return "";var x=+v/bcDiv(bcUnit());return String(Math.round(x*1e6)/1e6);}
+  function bcWon(s){s=String(s==null?"":s).replace(/[,\s]/g,"").replace(/^△/,"-").replace(/^−/,"-");if(s===""||!isFinite(+s))return null;return Math.round(+s*bcDiv(bcUnit()));}
+  var BCSTOP=["공사","용역","기타","추가","국비","수수료","부담금","비용"];
+  function bcKeys(it){
+    var src=it.kw?String(it.kw).split(/[,，]/):String(it.n&&it.n!=="-"?it.n:it.h||"").split(/[()\/+·,]/);
+    return src.map(function(k){k=dcNm(k);if(!it.kw&&k.length>2&&/비$/.test(k))k=k.slice(0,-1);return k;}).filter(function(k){return k.length>=2&&BCSTOP.indexOf(k)<0;});
+  }
+  function bcWorks(p){var o=[];SETS.forEach(function(S){if(S.p===p&&(S.hd==="용역관리"||S.hd==="조성공사"||S.hd==="공사관리"||S.hd==="관급자재"))(S.data||[]).forEach(function(c){if(c&&c.n)o.push({S:S,c:c,a:(+c.a||0)+(S.hd==="관급자재"?(+c.fee||0):0)});});});return o;}
+  function bcScore(keys,name){var cn=dcNm(name),b=0;keys.forEach(function(k){var v=0;
+      if(cn.indexOf(k)>=0)v=k.length;
+      else if(k.length>=4){var K=Object.keys(dcBig(k)),C=dcBig(cn),x=0;K.forEach(function(q){if(C[q])x++;});if(K.length&&x/K.length>=0.75)v=x/K.length*k.length*0.9;}
+      if(v>b)b=v;});return b;}
+  /* 연결 계산: 항목 i → {L:[works], how:"pick"|"auto"}, 그리고 연결 안 된 계약 목록 */
+  function bcLinks(p,items){
+    var W=bcWorks(p),own=W.map(function(){return -1;}),how={};
+    items.forEach(function(it,i){if(Array.isArray(it.ln)){how[i]="pick";W.forEach(function(w,j){if(own[j]<0&&it.ln.some(function(l){return l&&l.s===w.S.id&&dcNm(l.n)===dcNm(w.c.n);}))own[j]=i;});}});
+    var K=items.map(function(it){return it.t||Array.isArray(it.ln)?[]:bcKeys(it);});
+    W.forEach(function(w,j){if(own[j]>=0)return;var best=-1,bs=0;K.forEach(function(ks,i){if(!ks.length)return;var s=bcScore(ks,w.c.n);if(s>bs){bs=s;best=i;}});if(best>=0){own[j]=best;how[best]=how[best]||"auto";}});
+    var L=items.map(function(){return [];}),free=[];W.forEach(function(w,j){if(own[j]>=0)L[own[j]].push(w);else free.push({w:w,j:j});});
+    return {W:W,L:L,how:how,free:free,own:own};
+  }
+  function bcCon(it,L){if(it.ca!=null&&it.ca!==""&&isFinite(+it.ca))return +it.ca;if(!L.length)return null;var t=0;L.forEach(function(w){t+=w.a;});return t;}
+  function renderBc(){
+    var el=document.getElementById("svc"),u=bcUnit(),I=bcItems(),R=bcLinks(cur.p,I),P=0,C=0,T=[];
+    I.forEach(function(it,i){if(it.t){T.push(it);return;}P+=+it.a||0;var c=bcCon(it,R.L[i]);if(c!=null)C+=c;});
+    var h='<h2>'+esc(cur.label)+' · '+esc(cur.title)+'</h2>';
+    if(bcMsg)h+='<p class="sp-msg">'+esc(bcMsg)+'</p>';
+    h+='<div class="svc-kpis"><div><b>'+eok(P)+'</b><span>계획 합계 (항목 합)</span></div><div><b>'+eok(C)+'</b><span>계약 합계 · '+(P?(C/P*100).toFixed(1):"0.0")+'%</span></div>'+
+      '<div><b'+(P-C<0?' class="over"':'')+'>'+(P-C<0?"−"+eok(C-P):eok(P-C))+'</b><span>잔여 (계획−계약)</span></div><div><b>'+I.filter(function(it){return !it.t;}).length+'개</b><span>항목 · 연결 계약 '+(R.W.length-R.free.length)+'/'+R.W.length+'건</span></div></div>';
+    T.forEach(function(it){var d=(+it.a||0)-P;h+='<p class="dc-link'+(Math.abs(d)<1?' on':'')+'">문서상 '+esc(it.n||it.h||"합계")+' '+esc(bcFmt(it.a,u))+u+(Math.abs(d)<1?' — 항목 합과 같습니다.':' — 항목 합('+esc(bcFmt(P,u))+u+')과 '+esc(bcFmt(Math.abs(d),u))+u+' 차이가 납니다.')+'</p>';});
+    h+='<div class="bc-bar"><label>표시 단위 <select data-bcunit="1">'+["억원","천원","원"].map(function(x){return '<option'+(x===u?" selected":"")+'>'+x+'</option>';}).join("")+'</select></label>'+
+      '<button class="add" type="button" data-bcadd="1">+ 항목 추가</button>'+
+      (bcRsAsk?'<b>추가·수정한 내용을 모두 지우고 처음 산출표로 되돌릴까요?</b><button class="warn" type="button" data-bcrsok="1">되돌리기</button><button class="cbtn" type="button" data-bcrsno="1">취소</button>':(JSON.stringify(svc)!==cur.def&&cur.def!=="[]"?'<button class="cbtn" type="button" data-bcrs="1">처음 산출표로</button>':''))+'</div>';
+    if(bcEdit===-2)h+=bcForm(null,-2,R);
+    h+='<p class="legend">계약은 같은 사업의 용역관리·조성공사·공사관리·관급자재 탭에서 이름(연결 키워드)이 비슷한 계약을 자동으로 찾아 합산합니다. 잘못 연결되면 \'수정\'에서 연결할 계약을 고르거나 계약금액을 직접 넣으세요. 금액 단위: '+u+'.</p>';
+    h+='<div class="svc-wrap"><table class="svc-table bct"><thead><tr><th>항목</th><th>세부항목</th><th>계획</th><th>계약</th><th>잔여</th><th>산출근거</th><th>연결 계약</th><th>관리</th></tr></thead><tbody>';
+    I.forEach(function(it,i){
+      var ix=svc.indexOf(it);
+      if(it.t){h+='<tr class="bc-tot"><th colspan="2" scope="row">'+esc(it.n||it.h||"합계")+'</th><td class="num">'+esc(bcFmt(it.a,u))+'</td><td></td><td></td><td>'+esc(it.r||"문서상 합계 (합산하지 않음)")+'</td><td></td><td class="ops">'+bcOps(ix)+'</td></tr>';if(bcEdit===ix)h+='<tr><td colspan="8">'+bcForm(it,ix,R)+'</td></tr>';return;}
+      var L=R.L[i],c=bcCon(it,L),rest=c==null?null:(+it.a||0)-c,hw=it.ca!=null&&it.ca!==""?"직접 입력":R.how[i]==="pick"?"직접 고름":L.length?"자동 연결":"";
+      var sp=1;if(!(i>0&&I[i-1].h===it.h&&!I[i-1].t&&it.h)){for(var k=i+1;k<I.length&&I[k].h===it.h&&!I[k].t&&it.h;k++)sp++;}else sp=0;
+      h+='<tr'+(it.x?' class="bc-x"':'')+'>'+(sp?'<th scope="row"'+(sp>1?' rowspan="'+sp+'"':'')+'>'+esc(it.h||"")+'</th>':'')+'<td class="bc-n">'+esc(it.n||"")+(it.x?'<small class="per">추가 항목</small>':'')+'</td>'+
+        '<td class="num">'+esc(bcFmt(it.a,u))+'</td><td class="num">'+(c==null?'-':esc(bcFmt(c,u)))+(hw?'<small class="per">'+hw+'</small>':'')+'</td>'+
+        '<td class="num'+(rest!=null&&rest<0?' over':'')+'">'+(rest==null?esc(bcFmt(it.a,u)):esc(bcFmt(rest,u)))+'</td><td class="bc-r">'+esc(it.r||"")+'</td>'+
+        '<td class="bc-l">'+(L.length?L.map(function(w){return '<span>'+esc(w.c.n)+' <small>'+esc(w.S.label)+' · '+esc(won(w.a))+'원</small></span>';}).join(""):'')+'</td><td class="ops">'+bcOps(ix)+'</td></tr>';
+      if(bcEdit===ix)h+='<tr><td colspan="8">'+bcForm(it,ix,R)+'</td></tr>';
+    });
+    h+='</tbody></table></div>';
+    var NI=I.map(function(it,i){return {it:it,i:i};}).filter(function(o){return !o.it.t;});
+    h+='<h3 class="dc-h">어느 항목에도 연결되지 않은 계약 ('+R.free.length+'건)</h3>'+(R.free.length?'<div class="svc-wrap"><table class="svc-table"><thead><tr><th>계약명</th><th>탭</th><th>계약금액(원)</th><th>항목에 연결</th></tr></thead><tbody>'+R.free.map(function(f){
+        return '<tr><td>'+esc(f.w.c.n)+'</td><td>'+esc(f.w.S.label)+'</td><td class="num">'+esc(won(f.w.a))+'</td><td><select data-bcls="'+f.j+'" aria-label="연결할 항목"><option value="">항목 고르기</option>'+NI.map(function(o){return '<option value="'+svc.indexOf(o.it)+'">'+esc((o.it.h?o.it.h+" · ":"")+(o.it.n||""))+'</option>';}).join("")+'</select> <button class="cbtn" type="button" data-bclink="'+f.j+'">연결</button></td></tr>';}).join("")+'</tbody></table></div>':'<p class="legend">모든 계약이 항목에 연결되어 있습니다.</p>');
+    el.innerHTML=h;
+  }
+  function bcOps(ix){return bcDel===ix?'<b>삭제할까요?</b> <button class="warn" type="button" data-bcdelok="'+ix+'">삭제</button><button class="cbtn" type="button" data-bcno="1">취소</button>':'<button class="cbtn" type="button" data-bcedit="'+ix+'">수정</button><button class="cbtn" type="button" data-bcdel="'+ix+'">삭제</button>';}
+  function bcForm(it,ix,R){
+    var nw=!it,u=bcUnit(),v=it||{h:"",n:"",a:null,r:"",kw:""},I=bcItems(),ii=nw?-1:I.indexOf(it),on=ii>=0?R.L[ii]:[];
+    var W=R.W;
+    return '<form class="rnf dcf" id="bcf" data-ix="'+ix+'"><fieldset><legend>'+(nw?"항목 추가":"항목 수정·연결 변경")+'</legend>'+
+      '<label><span>항목(구분)</span><input name="h" maxlength="60" value="'+esc(v.h||"")+'" list="bc-hl"></label><datalist id="bc-hl">'+I.map(function(x){return x.h;}).filter(function(x,k,a){return x&&a.indexOf(x)===k;}).map(function(x){return '<option value="'+esc(x)+'">';}).join("")+'</datalist>'+
+      '<label><span>세부항목</span><input name="n" required maxlength="80" value="'+esc(v.n||"")+'"></label>'+
+      '<label><span>계획 금액('+u+')</span><input type="number" step="any" name="a" value="'+esc(bcIn(v.a))+'"></label>'+
+      (v.t?'<input type="hidden" name="t" value="1">':'<label><span>계약 금액 직접 입력('+u+', 비우면 자동)</span><input type="number" step="any" name="ca" value="'+esc(bcIn(v.ca))+'"></label>')+
+      '<label class="w2"><span>산출근거</span><input name="r" maxlength="300" value="'+esc(v.r||"")+'"></label>'+
+      (v.t?'':'<label class="w2"><span>연결 키워드 (쉼표로 구분, 비우면 세부항목 이름으로 찾음)</span><input name="kw" maxlength="120" value="'+esc(v.kw||"")+'"></label>'+
+      (W.length?'<div class="dc-mk w2"><span>연결할 계약'+(!nw&&R.how[ii]==="pick"?' · 지금은 직접 고른 계약':' · 지금은 자동 연결(고치면 직접 고른 것으로 바뀜)')+'</span>'+W.map(function(w,j){return '<label class="cc"><input type="checkbox" name="ln" value="'+j+'"'+(on.indexOf(w)>=0?" checked":"")+'> '+esc(w.S.label)+' · '+esc(w.c.n)+' ('+esc(won(w.a))+'원)</label>';}).join("")+
+        (!nw&&Array.isArray(v.ln)?'<label class="cc"><input type="checkbox" name="auto" value="1"> 자동 연결로 되돌리기</label>':'')+'</div>':''))+
+      '</fieldset><div class="btns"><button class="add" type="submit">'+(nw?"항목 추가":"저장")+'</button><button class="cbtn" type="button" data-bcno="1">취소</button></div></form>';
+  }
+  function bcSave(m){bcMsg=m||"";ssave();renderSvc();}
+  document.addEventListener("click",function(e){
+    if(!cur||cur.hd!=="사업비")return;
+    var t=e.target.closest&&e.target.closest("[data-bcadd],[data-bcedit],[data-bcdel],[data-bcdelok],[data-bcno],[data-bclink],[data-bcrs],[data-bcrsok],[data-bcrsno]");if(!t)return;
+    var A=function(n){return t.getAttribute(n);};bcMsg="";
+    if(t.hasAttribute("data-bcadd")){bcEdit=bcEdit===-2?-1:-2;bcDel=-1;}
+    else if(t.hasAttribute("data-bcedit")){var x=+A("data-bcedit");bcEdit=bcEdit===x?-1:x;bcDel=-1;}
+    else if(t.hasAttribute("data-bcdel")){bcDel=+A("data-bcdel");bcEdit=-1;}
+    else if(t.hasAttribute("data-bcdelok")){var d=+A("data-bcdelok");if(svc[d]&&svc[d].m!==1){svc.splice(d,1);bcReset();bcSave("항목을 삭제했습니다.");return;}}
+    else if(t.hasAttribute("data-bcno")){bcEdit=-1;bcDel=-1;}
+    else if(t.hasAttribute("data-bcrs")){bcRsAsk=true;}
+    else if(t.hasAttribute("data-bcrsno")){bcRsAsk=false;}
+    else if(t.hasAttribute("data-bcrsok")){svc.length=0;JSON.parse(cur.def).forEach(function(o){svc.push(o);});bcReset();bcSave("처음 산출표로 되돌렸습니다.");return;}
+    else if(t.hasAttribute("data-bclink")){
+      var j=+A("data-bclink"),s=document.querySelector('select[data-bcls="'+j+'"]'),ix=s&&s.value!==""?+s.value:-1,R=bcLinks(cur.p,bcItems()),w=R.W[j],it=svc[ix];
+      if(!w||!it||it.m===1){bcMsg="연결할 항목을 먼저 고르세요.";renderSvc();return;}
+      var ii=bcItems().indexOf(it),cl=(R.L[ii]||[]).map(function(x){return {s:x.S.id,n:x.c.n};});cl.push({s:w.S.id,n:w.c.n});it.ln=cl;
+      bcSave("'"+w.c.n+"'을(를) '"+(it.n||it.h)+"' 항목에 연결했습니다.");return;
+    }
+    renderSvc();
+    var f=document.getElementById("bcf");if(f){f.scrollIntoView({block:"nearest"});var i=f.querySelector("input:not([type=hidden])");if(i)i.focus();}
+  });
+  document.addEventListener("change",function(e){
+    var s=e.target.closest&&e.target.closest("[data-bcunit]");if(!s||!cur||cur.hd!=="사업비")return;
+    var m=bcMeta();if(!m){m={m:1};svc.unshift(m);}m.u=s.value;bcSave("");
+  });
+  document.addEventListener("submit",function(e){
+    if(e.target.id!=="bcf")return;e.preventDefault();if(!cur||cur.hd!=="사업비")return;
+    var f=e.target,ix=+f.getAttribute("data-ix"),q=function(n){var x=f.querySelector('[name="'+n+'"]');return x?String(x.value).trim():"";};
+    var it=ix>=0?svc[ix]:{id:newId("b"),x:1};if(!it||it.m===1)return;
+    var R=bcLinks(cur.p,bcItems()),ii=bcItems().indexOf(it);
+    it.h=q("h").slice(0,60);it.n=q("n").slice(0,80);it.a=bcWon(q("a"));it.r=q("r").slice(0,300);
+    if(!it.t){
+      var ca=bcWon(q("ca"));if(ca==null)delete it.ca;else it.ca=ca;
+      var kw=q("kw").slice(0,120);if(kw)it.kw=kw;else delete it.kw;
+      var bx=f.querySelectorAll('input[name="ln"]');
+      if(f.querySelector('input[name="auto"]:checked'))delete it.ln;
+      else if(bx.length){var pk=Array.prototype.filter.call(bx,function(x){return x.checked;}).map(function(x){return R.W[+x.value];}).filter(Boolean),F0=ii>=0?R.L[ii]:[];
+        var same=pk.length===F0.length&&pk.every(function(w){return F0.indexOf(w)>=0;});
+        if(!same||Array.isArray(it.ln))it.ln=pk.map(function(w){return {s:w.S.id,n:w.c.n};});}
+    }
+    if(ix<0)svc.push(it);
+    bcReset();bcSave(ix<0?"항목을 추가했습니다.":"항목을 저장했습니다.");
+  });
   function renderView(){
     var ex=(sel<0&&sub==="exp"),C=null,X=expItems();
     var jd=(sel===0&&sub==="jcd"),cd=(sel>=0&&sub==="card");
