@@ -455,7 +455,10 @@
      계약금액(a)을 설계변경 탭 마지막 차수의 공사 금액(ca가 있는 마지막 차수)으로 바꾸고 dv=차수 번호를 붙인다.
      연결이 끊기면 dv만 지운다(금액은 그대로). 바뀐 묶음 키를 돌려주고, save면 저장한다. */
   function dcNm(n){return String(n||"").replace(/\s+/g,"").toLowerCase();}
-  function dcFinal(c){var V=Array.isArray(c.cv)?c.cv:[];for(var k=V.length-1;k>=0;k--){if(V[k]&&V[k].ca!=null&&V[k].ca!==""&&isFinite(+V[k].ca))return {k:k,a:Math.round(+V[k].ca)};}return null;}
+  function dcFinal(c){/* 금액(공사+자재)이 있는 마지막 차수 */
+    var V=Array.isArray(c.cv)?c.cv:[],ok=function(x){return x!=null&&x!==""&&isFinite(+x);};
+    for(var k=V.length-1;k>=0;k--){var v=V[k];if(v&&(ok(v.ca)||ok(v.ma)))return {k:k,a:Math.round((ok(v.ca)?+v.ca:0)+(ok(v.ma)?+v.ma:0))};}
+    return null;}
   function dcMap(p){var m={};SETS.forEach(function(S){if(S.p===p&&S.hd==="설계변경")(S.data||[]).forEach(function(c){var f=c&&dcFinal(c),k=c&&dcNm(c.n);if(f&&k&&!m[k])m[k]=f;});});return m;}
   function dcSync(p,save){
     var m=dcMap(p),ch=[];
@@ -2288,7 +2291,7 @@
     var V=dcCv(c),n=V.length,v0=V[0],vl=V[n-1],t0=dcTot(v0),tl=dcTot(vl);
     var lk=dcLinks(cur.p,c.n),fz=dcFinal(c);
     h+='<div class="dc-head"><div><b>'+esc(c.n)+'</b>'+(c.b?' <span class="per">'+esc(c.b)+'</span>':'')+
-      '<p class="dc-link'+(lk.length?' on':'')+'">'+(lk.length?'공사관리 연결: '+esc(lk.join(", "))+'의 같은 공사명 계약금액을 '+(fz?esc(dcName(fz.k))+' 공사 금액('+esc(won(fz.a))+'원)':'공사 금액')+'으로 자동 반영합니다.':'같은 사업 조성공사·공사관리 탭에 공사명이 똑같은 계약이 있으면 계약금액이 최종 변경 공사 금액으로 자동 반영됩니다.')+'</p></div><div class="btns">'+
+      '<p class="dc-link'+(lk.length?' on':'')+'">'+(lk.length?'공사관리 연결: '+esc(lk.join(", "))+'의 같은 공사명 계약금액을 '+(fz?esc(dcName(fz.k))+' 금액(공사+자재 '+esc(won(fz.a))+'원)':'공사+자재 금액')+'으로 자동 반영합니다.':'같은 사업 조성공사·공사관리 탭에 공사명이 똑같은 계약이 있으면 계약금액이 최종 변경 금액(공사+자재)으로 자동 반영됩니다.')+'</p></div><div class="btns">'+
       (dcDel==="c"?'<b>이 계약과 모든 변경 내역·사유서를 지울까요?</b><button class="warn" type="button" data-dcdelok="1">삭제 확인</button><button class="cbtn" type="button" data-dcdelno="1">취소</button>':
       '<button class="cbtn" type="button" data-dcedit="1">계약 정보 수정</button><button class="cbtn" type="button" data-dcdel="c">계약 삭제</button>')+'</div></div>';
     if(dcMode==="cedit")h+=dcCForm(c);
