@@ -751,3 +751,6 @@ form.jcf .jcb{display:flex;gap:8px;flex-wrap:wrap}
 .svc-kpis b.over{color:var(--warn)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .dct th,:root:not([data-theme="light"]) .dcr th{background:#1e2c48;color:#e8edf6}}
 :root[data-theme="dark"] .dct th,:root[data-theme="dark"] .dcr th{background:#1e2c48;color:#e8edf6}
+.dc-link{margin:4px 0 0;color:var(--sub);font-size:15px}
+.dc-link.on{color:var(--ok)}
+small.dvm{display:block;color:var(--ok)}

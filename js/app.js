@@ -450,7 +450,29 @@
   buildSets();
   var sub="main",sedit=-1,sdelAsk=-1,svc=[],cur=null,msel=-1,dedit=-1,ddelAsk=-1;
   function setOf(){return SETS.filter(function(S){return S.id===sub;})[0]||null;}
-  function ssave(){put(cur.key);}
+  function ssave(){put(cur.key);if(cur&&(cur.hd==="설계변경"||cur.hd==="조성공사"||cur.hd==="공사관리"))dcSync(cur.p,true);}
+  /* 설계변경 → 공사 계약금액 자동 반영: 같은 사업의 조성공사·공사관리 항목 중 공사명이 같은(공백·대소문자 무시) 것은
+     계약금액(a)을 설계변경 탭 마지막 차수의 공사 금액(ca가 있는 마지막 차수)으로 바꾸고 dv=차수 번호를 붙인다.
+     연결이 끊기면 dv만 지운다(금액은 그대로). 바뀐 묶음 키를 돌려주고, save면 저장한다. */
+  function dcNm(n){return String(n||"").replace(/\s+/g,"").toLowerCase();}
+  function dcFinal(c){var V=Array.isArray(c.cv)?c.cv:[];for(var k=V.length-1;k>=0;k--){if(V[k]&&V[k].ca!=null&&V[k].ca!==""&&isFinite(+V[k].ca))return {k:k,a:Math.round(+V[k].ca)};}return null;}
+  function dcMap(p){var m={};SETS.forEach(function(S){if(S.p===p&&S.hd==="설계변경")(S.data||[]).forEach(function(c){var f=c&&dcFinal(c),k=c&&dcNm(c.n);if(f&&k&&!m[k])m[k]=f;});});return m;}
+  function dcSync(p,save){
+    var m=dcMap(p),ch=[];
+    SETS.forEach(function(S){
+      if(S.p!==p||(S.hd!=="조성공사"&&S.hd!=="공사관리"))return;var hit=false;
+      (S.data||[]).forEach(function(c){
+        var f=m[dcNm(c.n)];
+        if(f){if(c.a!==f.a||c.dv!==f.k){c.a=f.a;c.dv=f.k;hit=true;}}
+        else if(c.dv!=null){delete c.dv;hit=true;}
+      });
+      if(hit)ch.push(S.key);
+    });
+    if(save&&canW!==false)ch.forEach(function(k){var v=keyVal(k);lsSet(k,v);if(db&&dbOK)dbPut(k,v);});
+    return ch;
+  }
+  function dcSyncAll(save){var ch=[];projects.forEach(function(x,i){ch=ch.concat(dcSync(i,save));});return ch;}
+  function dcLinks(p,n){var k=dcNm(n),o=[];SETS.forEach(function(S){if(S.p===p&&(S.hd==="조성공사"||S.hd==="공사관리")&&(S.data||[]).some(function(c){return dcNm(c.n)===k;}))o.push(S.label);});return o;}
 
   /* 저장: 이 브라우저(localStorage)에 항상 저장하고, claude.ai 아티팩트로 열었을 때는 서버 db(컬렉션 "dash", 문서 id=저장 키)에도 저장한다.
      서버 값이 기준이다. 서버를 처음 불러오기 전에 고친 내용은 서버 값으로 덮인다. */
@@ -1000,6 +1022,7 @@
     }
     var mg=migrate();
     if(mg.length){changed=true;setTimeout(function(){mg.forEach(put);},0);}
+    if(fresh&&dcSyncAll(dbOK&&!upAsk).length)changed=true;
     if(changed){
       if(cur&&!setByKey(cur.key))cur=null;
       var hit=cur&&chk[cur.key]&&(sedit>=0||dedit>=0||dcEditing());
@@ -1267,7 +1290,7 @@
       (svc.length?svc.map(function(c,i){
         var act=sdelAsk===i?'<button class="warn" data-sdelok="'+i+'">삭제 확인</button><button data-sno="1">취소</button>':'<button data-ppick="'+i+'">지급내역</button><button data-sedit="'+i+'">수정</button><button data-sdel="'+i+'">삭제</button>';
         var k=c.k||"용역",g=gv(c),rem=(c.a||0)-g;
-        return '<tr class="'+(c.st==="준공"?"fin":"")+(i>0&&(svc[i-1].k||"용역")!==k?" grp":"")+(i===msel?" sel":"")+'"><td'+(c.hl?' class="hl"':'')+'>'+esc(c.n)+'</td><td>'+esc(k)+'</td><td>'+esc(dots(c.s)+" ~ "+dots(c.e))+'</td><td class="num">'+won(c.a)+'</td>'+
+        return '<tr class="'+(c.st==="준공"?"fin":"")+(i>0&&(svc[i-1].k||"용역")!==k?" grp":"")+(i===msel?" sel":"")+'"><td'+(c.hl?' class="hl"':'')+'>'+esc(c.n)+'</td><td>'+esc(k)+'</td><td>'+esc(dots(c.s)+" ~ "+dots(c.e))+'</td><td class="num">'+won(c.a)+(c.dv!=null?'<small class="per dvm" title="설계변경 탭의 같은 공사명 계약 금액이 자동 반영됩니다">설계변경 '+(c.dv?"제"+c.dv+"회":"최초")+' 반영</small>':'')+'</td>'+
           '<td class="num">'+(g?won(g):"-")+(hasPy(c)?'<small class="per">지급 '+c.py.length+'회</small>':'')+'</td><td class="num'+(rem<0?" over":"")+'">'+won(rem)+'</td>'+
           rbar(c)+
           '<td><span class="tag'+(c.st==="준공"?" fin":(c.st==="보류"?" late":""))+'">'+esc(c.st)+'</span></td><td>'+esc(c.b)+'</td><td class="svc-act">'+act+'</td></tr>';
@@ -2263,7 +2286,9 @@
       el.innerHTML=h+(dcMode?"":fxBox());return;
     }
     var V=dcCv(c),n=V.length,v0=V[0],vl=V[n-1],t0=dcTot(v0),tl=dcTot(vl);
-    h+='<div class="dc-head"><div><b>'+esc(c.n)+'</b>'+(c.b?' <span class="per">'+esc(c.b)+'</span>':'')+'</div><div class="btns">'+
+    var lk=dcLinks(cur.p,c.n),fz=dcFinal(c);
+    h+='<div class="dc-head"><div><b>'+esc(c.n)+'</b>'+(c.b?' <span class="per">'+esc(c.b)+'</span>':'')+
+      '<p class="dc-link'+(lk.length?' on':'')+'">'+(lk.length?'공사관리 연결: '+esc(lk.join(", "))+'의 같은 공사명 계약금액을 '+(fz?esc(dcName(fz.k))+' 공사 금액('+esc(won(fz.a))+'원)':'공사 금액')+'으로 자동 반영합니다.':'같은 사업 조성공사·공사관리 탭에 공사명이 똑같은 계약이 있으면 계약금액이 최종 변경 공사 금액으로 자동 반영됩니다.')+'</p></div><div class="btns">'+
       (dcDel==="c"?'<b>이 계약과 모든 변경 내역·사유서를 지울까요?</b><button class="warn" type="button" data-dcdelok="1">삭제 확인</button><button class="cbtn" type="button" data-dcdelno="1">취소</button>':
       '<button class="cbtn" type="button" data-dcedit="1">계약 정보 수정</button><button class="cbtn" type="button" data-dcdel="c">계약 삭제</button>')+'</div></div>';
     if(dcMode==="cedit")h+=dcCForm(c);
@@ -2851,5 +2876,6 @@
   migrate().forEach(put);
   setSync("local");
   render();
+  if(!window.claude)dcSyncAll(true); /* 파일로 열 때: 설계변경 금액을 공사 계약금액에 반영 (서버 연결 시에는 첫 응답 뒤) */
   setTimeout(dbStart,0);
 })();
