@@ -428,7 +428,7 @@
     function mk(id,p,hd,label,kinds){return {id:id,p:p,hd:hd,label:label,title:projects[p].n,key:"biz-dash-svc-"+id+"-v1",kinds:kinds,data:[]};}
     function take(S){
       if(old[S.id]){out.push(old[S.id]);return;}
-      if(S.def==null){S.def=JSON.stringify(S.data);try{var v=JSON.parse(localStorage.getItem(S.key)||"null");if(v&&v.length)S.data=v;}catch(e){}}
+      if(S.def==null){S.def=JSON.stringify(S.data);try{var v=JSON.parse(localStorage.getItem(S.key)||"null");if(v&&v.length)S.data=stNorm(v);}catch(e){}}
       if(S.dlabel==null)S.dlabel=S.label;out.push(S);
     }
     function has(p,hd){return out.some(function(S){return S.p===p&&S.hd===hd;});}
@@ -444,7 +444,7 @@
         var S=old[o.id]||mk(o.id,p,o.hd,String(o.label||o.hd).slice(0,40),HDK[o.hd].slice());
         var at=-1;out.forEach(function(T,k){if(T.p===p&&T.hd===o.hd)at=k;});
         if(at<0)out.forEach(function(T,k){if(T.p===p)at=k;});
-        if(!old[o.id]){S.def="[]";try{var v=JSON.parse(localStorage.getItem(S.key)||"null");if(v&&v.length)S.data=v;}catch(e){}S.dlabel=S.label;}
+        if(!old[o.id]){S.def="[]";try{var v=JSON.parse(localStorage.getItem(S.key)||"null");if(v&&v.length)S.data=stNorm(v);}catch(e){}S.dlabel=S.label;}
         out.splice(at+1,0,S);
       });
     });
@@ -741,8 +741,8 @@
   function fxPrompt(texts,nimg){
     var mat=cur.hd==="관급자재",ks=cur.kinds,pn=projects[cur.p]?projects[cur.p].n:"";
     var spec=mat?
-      '{"n":"자재명(품명)","s":"YYYY-MM-DD 계약일 또는 계약기간 시작","e":"YYYY-MM-DD 납품기한 또는 계약기간 끝","u":"단위","q":계약수량,"p":계약단가(원),"fee":조달수수료(원),"st":"진행중|준공|보류","b":"업체명 등 짧은 비고","sp":[{"n":"규격","u":"단위","q":수량,"p":계약단가,"dp":설계단가}]}\n- sp는 한 자재에 규격이 여러 개일 때만 넣고, 그러면 q·p는 null로 둔다. 설계단가가 없으면 dp는 뺀다.'
-      :'{"n":"계약명","k":"'+ks.join("|")+'","s":"YYYY-MM-DD 착수일(계약 시작일)","e":"YYYY-MM-DD 준공(완료) 예정일, 변경계약이 있으면 최종","a":최종 계약금액(원, 부가세 포함 총액),"g":지금까지 지급된 금액 합계(원),"st":"진행중|준공|보류","b":"계약상대자(업체명) 등 짧은 비고","py":[{"d":"YYYY-MM-DD","t":"선금|기성금","am":지급액(원),"m":"비고"}]}\n- py는 문서에 선금·기성금 지급 내역이 날짜별로 있을 때만 넣는다.';
+      '{"n":"자재명(품명)","s":"YYYY-MM-DD 계약일 또는 계약기간 시작","e":"YYYY-MM-DD 납품기한 또는 계약기간 끝","u":"단위","q":계약수량,"p":계약단가(원),"fee":조달수수료(원),"st":"진행중|준공|정지","b":"업체명 등 짧은 비고","sp":[{"n":"규격","u":"단위","q":수량,"p":계약단가,"dp":설계단가}]}\n- sp는 한 자재에 규격이 여러 개일 때만 넣고, 그러면 q·p는 null로 둔다. 설계단가가 없으면 dp는 뺀다.'
+      :'{"n":"계약명","k":"'+ks.join("|")+'","s":"YYYY-MM-DD 착수일(계약 시작일)","e":"YYYY-MM-DD 준공(완료) 예정일, 변경계약이 있으면 최종","a":최종 계약금액(원, 부가세 포함 총액),"g":지금까지 지급된 금액 합계(원),"st":"진행중|준공|정지","b":"계약상대자(업체명) 등 짧은 비고","py":[{"d":"YYYY-MM-DD","t":"선금|기성금","am":지급액(원),"m":"비고"}]}\n- py는 문서에 선금·기성금 지급 내역이 날짜별로 있을 때만 넣는다.';
     var body=texts.map(function(t){return "=== 파일: "+t.name+" ===\n"+t.text;}).join("\n\n");
     if(body.length>150000)body=body.slice(0,150000)+"\n…(이후 생략)";
     return "충북개발공사 사업관리 대시보드의 '"+cur.label+"' 탭(사업: "+pn+")에 넣을 "+(mat?"관급자재 계약":"계약")+" 항목을 아래 문서"+(nimg?"와 그림 "+nimg+"장(문서를 찍거나 스캔한 것)":"")+"에서 모두 찾아 주세요. 문서는 계약서·계약대장·내역서·기성 청구서 등입니다.\n\n"+
@@ -753,7 +753,7 @@
   function fxDate(v){var m=String(v==null?"":v).trim().match(/^(\d{2}|\d{4})[.\-\/년\s]+(\d{1,2})[.\-\/월\s]+(\d{1,2})/);if(!m)return "";var y=m[1].length===2?"20"+m[1]:m[1],mo=("0"+m[2]).slice(-2),d=("0"+m[3]).slice(-2);var t=new Date(y+"-"+mo+"-"+d+"T00:00:00");return isNaN(t)?"":y+"-"+mo+"-"+d;}
   function fxStr(v,n){return v==null?"":String(v).replace(/\s+/g," ").trim().slice(0,n);}
   function fxRow(o){
-    var mat=cur.hd==="관급자재",r={on:true,n:fxStr(o.n,120),s:fxDate(o.s),e:fxDate(o.e),st:["진행중","준공","보류"].indexOf(o.st)>=0?o.st:"진행중",b:fxStr(o.b,120)};
+    var mat=cur.hd==="관급자재",r={on:true,n:fxStr(o.n,120),s:fxDate(o.s),e:fxDate(o.e),st:["진행중","준공","정지"].indexOf(o.st)>=0?o.st:"진행중",b:fxStr(o.b,120)};
     if(mat){
       r.u=fxStr(o.u,10);r.q=fxNum(o.q);r.p=fxNum(o.p);r.fee=fxNum(o.fee);
       r.sp=(Array.isArray(o.sp)?o.sp:[]).map(function(x){x=x||{};var y={n:fxStr(x.n,80),u:fxStr(x.u,10),q:+fxNum(x.q)||0,p:+fxNum(x.p)||0};if(+fxNum(x.dp)>0)y.dp=+fxNum(x.dp);return y;}).filter(function(x){return x.n&&x.q>=0;}).slice(0,200);
@@ -820,7 +820,7 @@
             '<td>'+inp("n",r.n,"","w")+extra+'</td>'+(mat?'':'<td>'+sel("k",r.k,ks)+'</td>')+'<td>'+inp("s",r.s,"date")+'</td><td>'+inp("e",r.e,"date")+'</td>'+
             (mat?'<td>'+inp("u",r.u,"","s")+'</td><td>'+(r.sp&&r.sp.length?'<span class="per">규격별</span>':inp("q",r.q,"number"))+'</td><td>'+(r.sp&&r.sp.length?'<span class="per">규격별</span>':inp("p",r.p,"number"))+'</td><td>'+inp("fee",r.fee,"number")+'</td>'
               :'<td>'+inp("a",r.a,"number")+'</td><td>'+(r.py&&r.py.length?'<span class="per">지급 내역 합계</span>':inp("g",r.g,"number"))+'</td>')+
-            '<td>'+sel("st",r.st,["진행중","준공","보류"])+'</td><td>'+inp("b",r.b,"","w")+'</td></tr>';
+            '<td>'+sel("st",r.st,["진행중","준공","정지"])+'</td><td>'+inp("b",r.b,"","w")+'</td></tr>';
         }).join("")+'</tbody></table></div>'+
         '<p class="legend">계약명·시작일·종료일이 있어야 추가됩니다(빠진 줄은 빨간색). 금액은 원 단위입니다. 같은 이름이 이미 있는 항목은 처음에 꺼 두었습니다.</p>'+
         '<div class="btns"><button class="add" type="button" data-fxadd="1">선택한 항목 추가</button><button class="cbtn" type="button" data-fxall="1">모두 선택</button><button class="cbtn" type="button" data-fxclear="1">결과 지우기</button></div>';
@@ -1006,7 +1006,7 @@
     if(k===MKEY){memos=Array.isArray(v)?v:[];return;}
     if(k===PKEY){apj=Array.isArray(v)?v:[];rebuildAll();return;}
     if(k===XKEY){xs=Array.isArray(v)?v:[];rebuildAll();return;}
-    var S=setByKey(k);if(S)S.data=(Array.isArray(v)&&v.length)?v:JSON.parse(S.def);
+    var S=setByKey(k);if(S)S.data=(Array.isArray(v)&&v.length)?stNorm(v):JSON.parse(S.def);
   }
   function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   function lsHas(k){try{return localStorage.getItem(k)!=null;}catch(e){return false;}}
@@ -1276,7 +1276,7 @@
     var h='<form class="svc-form" id="sf">'+
       L(mat?"자재명":"계약명",'<input name="n" value="'+esc(e.n)+'" required>',"wide")+
       L("구분",'<select name="k">'+cur.kinds.map(function(x){return '<option'+(x===(e.k||"용역")?" selected":"")+'>'+x+'</option>';}).join("")+'</select>')+
-      L("상태",'<select name="st">'+["진행중","준공","보류"].map(function(x){return '<option'+(x===e.st?" selected":"")+'>'+x+'</option>';}).join("")+'</select>')+
+      L("상태",'<select name="st">'+["진행중","준공","정지"].map(function(x){return '<option'+(x===e.st?" selected":"")+'>'+x+'</option>';}).join("")+'</select>')+
       L("시작일",'<input type="date" name="s" value="'+esc(e.s)+'" required>')+
       L("종료일",'<input type="date" name="e" value="'+esc(e.e)+'" required>');
     if(mat){
@@ -1336,7 +1336,7 @@
         return '<tr class="'+(c.st==="준공"?"fin":"")+(i>0&&(svc[i-1].k||"용역")!==k?" grp":"")+(i===msel?" sel":"")+'"><td'+(c.hl?' class="hl"':'')+'>'+esc(c.n)+'</td><td>'+esc(k)+'</td><td>'+esc(dots(c.s)+" ~ "+dots(c.e))+'</td><td class="num">'+won(c.a)+(c.dv!=null?'<small class="per dvm" title="설계변경 탭의 같은 공사명 계약 금액이 자동 반영됩니다">설계변경 '+(c.dv?"제"+c.dv+"회":"최초")+' 반영</small>':'')+'</td>'+
           '<td class="num">'+(g?won(g):"-")+(hasPy(c)?'<small class="per">지급 '+c.py.length+'회</small>':'')+'</td><td class="num'+(rem<0?" over":"")+'">'+won(rem)+'</td>'+
           rbar(c)+
-          '<td><span class="tag'+(c.st==="준공"?" fin":(c.st==="보류"?" late":""))+'">'+esc(c.st)+'</span></td><td>'+esc(c.b)+'</td><td class="svc-act">'+act+'</td></tr>';
+          '<td><span class="tag'+(c.st==="준공"?" fin":(c.st==="정지"?" late":""))+'">'+esc(c.st)+'</span></td><td>'+esc(c.b)+'</td><td class="svc-act">'+act+'</td></tr>';
       }).join(""):'<tr><td colspan="10" class="empty">등록된 항목이 없습니다.</td></tr>')+
       '</tbody><tfoot><tr><td>소 계</td><td colspan="2"></td><td class="num">'+won(A)+'</td><td class="num">'+won(G)+'</td><td class="num'+(A-G<0?" over":"")+'">'+won(A-G)+'</td><td colspan="4"></td></tr></tfoot></table></div>'+
       (hl?'<p class="legend">빨간 글씨는 원본 표에서 강조된 항목입니다.</p>':'')+
@@ -1387,7 +1387,7 @@
     h+='<h2 class="svc-fh0">계약 현황</h2><div class="svc-wrap"><table class="svc-table mat"><thead><tr><th>자재명</th><th>계약기간</th><th class="num">계약단가(원)</th><th class="num">계약수량</th><th class="num">계약금액(원)</th><th class="num">조달수수료(원)</th><th class="num">합계금액(원)</th><th class="num">집행액(원)</th><th>기성률(자동)</th><th>관리</th></tr></thead><tbody>'+
       (svc.length?svc.map(function(c,i){
         var act=sdelAsk===i?'<button class="warn" data-sdelok="'+i+'">삭제 확인</button><button data-sno="1">취소</button>':'<button data-spick="'+i+'">세부규격</button><button data-sedit="'+i+'">수정</button><button data-sdel="'+i+'">삭제</button>';
-        return '<tr class="'+(c.st==="준공"?"fin":"")+(i===msel?" sel":"")+'"><td'+(c.hl?' class="hl"':'')+'><button class="mname" type="button" data-spick="'+i+'" title="세부규격 보기·관리">'+esc(c.n)+'</button> <span class="tag'+(c.st==="준공"?" fin":(c.st==="보류"?" late":""))+'">'+esc(c.st)+'</span>'+(hasSp(c)?'<small class="per spn">세부규격 '+c.sp.length+'종</small>':'')+(c.b?'<small class="per">'+esc(c.b)+'</small>':'')+'</td>'+
+        return '<tr class="'+(c.st==="준공"?"fin":"")+(i===msel?" sel":"")+'"><td'+(c.hl?' class="hl"':'')+'><button class="mname" type="button" data-spick="'+i+'" title="세부규격 보기·관리">'+esc(c.n)+'</button> <span class="tag'+(c.st==="준공"?" fin":(c.st==="정지"?" late":""))+'">'+esc(c.st)+'</span>'+(hasSp(c)?'<small class="per spn">세부규격 '+c.sp.length+'종</small>':'')+(c.b?'<small class="per">'+esc(c.b)+'</small>':'')+'</td>'+
           '<td class="per-c">'+esc(dots(c.s))+' ~<br>'+esc(dots(c.e))+dleft(c)+'</td>'+
           '<td class="num">'+(hasSp(c)?'<small class="per">규격별</small>':(c.p?qf(c.p):"-"))+'</td><td class="num">'+(c.q?qf(c.q)+(c.u?' '+esc(c.u):''):"-")+'</td><td class="num">'+won(c.a)+'</td><td class="num">'+(c.fee?won(c.fee):"-")+'</td><td class="num"><b>'+won((c.a||0)+(c.fee||0))+'</b></td><td class="num">'+(c.g?won(c.g):"-")+'</td>'+rbar(c)+
           '<td class="svc-act">'+act+'</td></tr>';
@@ -1513,10 +1513,12 @@
     f.elements.sa.value=won(spAmt({q:f.elements.q.value,p:f.elements.p.value}));
     var dv=spDes({q:f.elements.q.value,dp:f.elements.dp.value});f.elements.sd.value=dv!=null?won(dv):"-";
   });
+  /* 예전 상태 '보류'는 '정지'로 읽는다(2026-12) */
+  function stNorm(a){a.forEach(function(c){if(c&&c.st==="보류")c.st="정지";});return a;}
   function expItems(){
     var soon=[];
     SETS.forEach(function(S){if(S.hd==="설계변경"||S.hd==="사업비")return;S.data.forEach(function(c){
-      if(c.st==="준공"||rt(c)>=100)return;
+      if(c.st==="준공"||c.st==="정지"||rt(c)>=100)return;
       var n=Math.round((d(c.e)-today)/864e5);
       if(n>=0&&n<30)soon.push({c:c,S:S,n:n});
     });});
@@ -1531,7 +1533,7 @@
         return '<tr><td>'+esc(S.title)+(S.hd!=="용역관리"?' · '+esc(S.hd):'')+'</td><td'+(c.hl?' class="hl"':'')+'>'+esc(c.n)+'</td><td>'+esc(c.k||"용역")+'</td>'+
           '<td>'+esc(dots(c.e))+' <span class="dd '+(n<0?"past":(n<=7?"soon":""))+'">'+lab+'</span></td><td class="num">'+won(c.a)+'</td>'+
           rbar(c)+
-          '<td><span class="tag'+(c.st==="보류"?" late":"")+'">'+esc(c.st)+'</span></td><td>'+esc(c.b)+'</td>'+
+          '<td><span class="tag'+(c.st==="정지"?" late":"")+'">'+esc(c.st)+'</span></td><td>'+esc(c.b)+'</td>'+
           '<td class="svc-act"><button data-go="'+S.p+':'+S.id+'">계약 보기</button></td></tr>';
       }).join("")+'</tbody></table></div>';
   }
