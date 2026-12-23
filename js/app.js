@@ -375,6 +375,7 @@
     return o;
   }
   function pcn(p){return p<0?"pcx":"pc"+projects[p].c;}
+  var cedit=-1;
   function renderCal(){
     var el=document.getElementById("cal");
     var first=new Date(cy,cm,1),lead=first.getDay(),nd=new Date(cy,cm+1,0).getDate(),h="";
@@ -391,8 +392,13 @@
     var pend=milestones.filter(function(m){var x=d(m.dt);return (m.m||m.lab)&&x.getFullYear()===cy&&x.getMonth()===cm&&pick(m.p);});
     if(pend.length)h+='<p class="pend"><span class="pcl">이달 중 예정 (날짜 미정): '+pend.map(function(m){return esc(m.t)+(sel<0?" ("+esc(projects[m.p].n)+")":"");}).join(", ")+'</span></p>';
     var dd=d(csel),es2=evOn(csel);
-    h+='<div class="cal-detail"><div><h2>'+(dd.getMonth()+1)+'월 '+dd.getDate()+'일 ('+WD[dd.getDay()]+') 일정</h2><ul class="dl">'+
-      (es2.length?es2.map(function(e){return '<li><span>'+esc(e.t)+'<small>'+(e.p<0?"공통":esc(projects[e.p].n))+(e.auto?" · 사업 일정":"")+'</small>'+(e.n?'<small class="memo">'+esc(e.n)+'</small>':"")+'</span>'+(e.auto?"":'<button class="del" data-del="'+e.i+'">삭제</button>')+'</li>';}).join(""):'<li class="empty">등록된 일정이 없습니다. 아래에서 추가하세요.</li>')+
+    h+='<div class="cal-detail"><div><h2>'+(dd.getMonth()+1)+'월 '+dd.getDate()+'일 ('+WD[dd.getDay()]+') 일정</h2><ul class="dl'+(cedit>=0?" editing":"")+'">'+
+      (es2.length?es2.map(function(e){
+        if(!e.auto&&e.i===cedit)return '<li class="cedit"><form class="cf" id="cef" data-i="'+e.i+'"><input type="date" name="d" value="'+esc(e.d||csel)+'" required aria-label="날짜"><select name="p" aria-label="사업"><option value="-1">공통</option>'+
+          order().map(function(i){return '<option value="'+i+'"'+(i===e.p?" selected":"")+'>'+esc(projects[i].n)+'</option>';}).join("")+
+          '</select><input name="t" value="'+esc(e.t)+'" placeholder="일정 제목" required aria-label="일정 제목"><textarea name="n" rows="3" placeholder="주요내용 (선택)" aria-label="주요내용">'+esc(e.n||"")+'</textarea>'+
+          '<div class="cef-btns"><button class="add" type="submit">저장</button><button class="cbtn" type="button" data-cedno="1">취소</button></div></form></li>';
+        return '<li><span>'+esc(e.t)+'<small>'+(e.p<0?"공통":esc(projects[e.p].n))+(e.auto?" · 사업 일정":"")+'</small>'+(e.n?'<small class="memo">'+esc(e.n)+'</small>':"")+'</span>'+(e.auto?"":'<span class="cal-ops"><button class="del" type="button" data-cedit="'+e.i+'">수정</button><button class="del" type="button" data-del="'+e.i+'">삭제</button></span>')+'</li>';}).join(""):'<li class="empty">등록된 일정이 없습니다. 아래에서 추가하세요.</li>')+
       '</ul></div><div><details class="addf"><summary>일정 추가</summary><form class="cf" id="cf"><input type="date" name="d" value="'+csel+'" required aria-label="날짜"><select name="p" aria-label="사업"><option value="-1">공통</option>'+
       order().map(function(i){return '<option value="'+i+'"'+(i===sel?" selected":"")+'>'+esc(projects[i].n)+'</option>';}).join("")+
       '</select><input name="t" placeholder="일정 제목" required><textarea name="n" rows="3" placeholder="주요내용 (선택)"></textarea><button class="add" type="submit">일정 추가</button></form></details></div></div>';
@@ -402,11 +408,20 @@
     var b=e.target.closest("[data-cal]");
     if(b){var v=+b.getAttribute("data-cal");if(v===0){cy=today.getFullYear();cm=today.getMonth();csel=iso(today);}else{cm+=v;if(cm<0){cm=11;cy--;}if(cm>11){cm=0;cy++;}}renderCal();return;}
     var c=e.target.closest("[data-day]");
-    if(c){csel=c.getAttribute("data-day");renderCal();return;}
+    if(c){csel=c.getAttribute("data-day");cedit=-1;renderCal();return;}
+    var ce=e.target.closest("[data-cedit]");
+    if(ce){cedit=+ce.getAttribute("data-cedit");renderCal();var t=document.querySelector("#cef input[name=t]");if(t)t.focus();return;}
+    if(e.target.closest("[data-cedno]")){cedit=-1;renderCal();return;}
     var x=e.target.closest("[data-del]");
-    if(x){cal.splice(+x.getAttribute("data-del"),1);csave();renderCal();}
+    if(x){cal.splice(+x.getAttribute("data-del"),1);cedit=-1;csave();renderCal();}
   });
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&cedit>=0&&e.target.closest&&e.target.closest("#cef")){cedit=-1;renderCal();}});
   document.addEventListener("submit",function(e){
+    if(e.target.id==="cef"){e.preventDefault();var g=e.target,i=+g.getAttribute("data-i");
+      if(!cal[i]||!g.d.value||!g.t.value.trim())return;
+      var o={d:g.d.value,t:g.t.value.trim(),p:+g.p.value,n:g.n.value.trim()};
+      Object.keys(cal[i]).forEach(function(k){if(!(k in o))o[k]=cal[i][k];});
+      cal[i]=o;cedit=-1;csave();csel=o.d;var y=d(csel);cy=y.getFullYear();cm=y.getMonth();renderCal();return;}
     if(e.target.id!=="cf")return;
     e.preventDefault();var f=e.target;
     if(!f.d.value||!f.t.value.trim())return;
