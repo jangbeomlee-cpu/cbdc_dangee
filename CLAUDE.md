@@ -146,6 +146,7 @@
 - 입력 중(`busy()`: input/textarea/select/contenteditable/form·카드 도구 줄·메모 안)이면 `dbSnap`의 다시 그리기를 미루고(`pendR`, '지금 반영' `data-cpnow`), 1.5초마다 확인해 입력이 끝나면 `flushPend()`. 단, 지금 수정 칸이 열린 계약 묶음이 바뀌면 바로 닫고 알림. `render()`는 `pendR`을 지운다.
 - `user.can("data.write")===false`거나 쓰기가 권한 오류면 '보기 전용' 안내(`canW`). 같은 묶음을 동시에 고치면 문서 단위로 나중 저장이 이긴다.
 - 함께 고치려면 소유자가 claude.ai 공유 메뉴에서 사람을 '참여자'(데이터 수정) 또는 '편집자'(그림 올리기·페이지 수정)로 추가해야 한다. 공개 링크만으로는 읽기 전용.
+- 조직(회사·팀) 밖 계정은 '편집자'여야 서버에 쓸 수 있다(개인 계정끼리 공유하면 '참여자'로는 저장이 거부됨). 2026-12-23 다른 사람 입력이 서버에 한 번도 저장되지 않은 문제(새로 고치면 원상복구)를 확인. 쓰기 거부·`can()`=false면 맨 위 고정 경고 `#nowrite`(`noWrite()`, `NWMSG`)와 알림을 띄우고, 거부 판정은 code·message에 perm/denied/forbid/unauth 등이 있으면. 저장 시도(`put`)마다 권한 없으면 알림.
 
 ## 데이터 저장
 - 초기값은 `data.js`. 화면 입력은 항상 브라우저 `localStorage`에 저장한다(키: `biz-dash-cal-v1` 달력, `biz-dash-names-v1` 탭 이름, `biz-dash-svc-*-v1` 계약 묶음). **저장된 값이 있으면 `data.js` 기본값보다 우선**하므로, `data.js`의 계약 데이터를 고쳐도 기존 브라우저에는 안 보일 수 있다.

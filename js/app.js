@@ -1010,7 +1010,9 @@
   }
   function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   function lsHas(k){try{return localStorage.getItem(k)!=null;}catch(e){return false;}}
-  function put(k){var v=keyVal(k);lsSet(k,v);if(db&&dbOK)dbPut(k,v);}
+  var NWMSG="이 계정은 서버에 저장할 권한이 없어, 고친 내용이 이 화면에만 남고 새로 고치면 사라집니다. 소유자에게 claude.ai 공유 메뉴에서 '편집자' 권한을 요청하세요(같은 회사·팀 조직 계정이면 '참여자'도 됩니다).";
+  function noWrite(){var el=document.getElementById("nowrite");if(el){el.hidden=canW!==false;el.textContent=NWMSG;}}
+  function put(k){var v=keyVal(k);lsSet(k,v);if(db&&dbOK){if(canW===false){noWrite();cToast("저장되지 않았습니다. "+NWMSG);}dbPut(k,v);}}
   function dbPut(k,v){wq[k]={v:v==null?null:JSON.parse(JSON.stringify(v))};if(!wbusy[k])dbFlush(k);}
   function dbFlush(k){/* 문서마다 한 번에 하나씩 쓴다 */
     var job=wq[k];if(!job){wbusy[k]=false;return;}
@@ -1018,15 +1020,17 @@
     var ref=db.doc(DBC+"/"+k),pr;
     try{myW[k]=Date.now();var bd={v:job.v,at:new Date().toISOString()};if(myId)bd.by=myId;pr=job.v==null?ref.delete():ref.set(bd);}catch(e){pr=Promise.reject(e);}
     Promise.resolve(pr).then(function(){if(syncSt==="err")setSync("ok");},function(e){
-      var cd=e&&e.code,np=(cd==="invalid_argument"||cd==="permission_denied"||cd==="not_permitted"||cd==="forbidden");if(np){canW=false;renderCollab();}
-      setSync("err",cd==="quota_exceeded"?"서버 저장 공간이 가득 찼습니다.":(np?"이 계정은 서버에 쓸 권한이 없습니다. 소유자에게 '참여자' 이상 권한을 요청하세요.":""));
+      var cd=e&&e.code,ms=String((cd||"")+" "+(e&&e.message||"")),np=/invalid_argument|perm|denied|not_permitted|forbid|unauth|read.?only|not allowed|권한/i.test(ms)&&cd!=="quota_exceeded";
+      if(np){var was=canW;canW=false;noWrite();renderCollab();if(was!==false)cToast("저장되지 않았습니다. "+NWMSG);}
+      else cToast(cd==="quota_exceeded"?"서버 저장 공간이 가득 차 저장되지 않았습니다.":"서버 저장에 실패했습니다("+String(cd||"오류")+"). 잠시 뒤 다시 저장해 보세요.");
+      setSync("err",cd==="quota_exceeded"?"서버 저장 공간이 가득 찼습니다.":(np?NWMSG:""));
     }).then(function(){dbFlush(k);});
   }
   function setSync(st,extra){
     syncSt=st;var el=document.getElementById("sync");if(!el)return;
     var T={local:"저장 위치: 이 브라우저 (claude.ai 아티팩트로 열면 서버에 저장)",load:"저장 위치: 서버에서 불러오는 중…",
       ok:"저장 위치: claude.ai 서버 (어느 기기에서 열어도 같은 내용)",slow:"서버 응답이 늦습니다. 지금 보이는 값은 이 브라우저에 저장된 값입니다.",
-      err:"서버 저장에 실패했습니다. 이 브라우저에는 저장됐습니다.",off:"저장 위치: 이 브라우저 (서버 저장을 쓸 수 없음)"};
+      err:"서버 저장에 실패했습니다.",off:"저장 위치: 이 브라우저 (서버 저장을 쓸 수 없음)"};
     el.className="sync "+st;el.textContent=T[st]+(extra?" "+extra:"");
   }
   function dbStart(){
@@ -1142,7 +1146,7 @@
     C.use("user").then(function(u){
       if(!u)return;usr=u;
       Promise.resolve(u.me()).then(function(m){if(m){myId=typeof m.id==="string"?m.id:null;myCol=cOkCol(m.color);if(myId){pnames[myId]=m.name||"";pask[myId]=1;}}presenceNow(true);renderCollab();},function(){});
-      Promise.resolve(u.can("data.write")).then(function(v){if(v===true||v===false)canW=v;renderCollab();},function(){});
+      Promise.resolve(u.can("data.write")).then(function(v){if(v===true||v===false)canW=v;noWrite();renderCollab();},function(){});
       askNames(Object.keys(cmeta).map(function(k){return cmeta[k].by;}));
     },function(){});
     C.use("room").then(function(r){
@@ -1175,7 +1179,6 @@
       }).join("")+'</span>'+
       '<button class="cbtn" type="button" data-clog="1" aria-expanded="'+cOpen+'">최근 변경'+(log.length?' '+log.length:'')+(cOpen?' ▴':' ▾')+'</button></div>';
     if(!room)h+='<p class="cl-msg">지금 접속한 사람 목록은 claude.ai에 로그인해 공유받은 사람끼리만 보입니다.</p>';
-    if(canW===false)h+='<p class="cl-msg warn">보기 전용입니다. 이 화면에서 고친 내용은 이 브라우저에만 남고 다른 사람에게 보이지 않습니다. 함께 고치려면 소유자에게 \'참여자\' 이상 권한을 요청하세요.</p>';
     if(pendR)h+='<p class="cl-msg">다른 사람이 고친 내용이 들어왔습니다. 입력을 마치면 화면에 반영됩니다. <button class="cbtn" type="button" data-cpnow="1">지금 반영</button></p>';
     if(cOpen)h+=log.length?'<ul class="cl-log">'+log.map(function(k){var m=cmeta[k];
         return '<li><span class="cl-t">'+esc(hm(m.at))+'</span><span class="cl-w">'+esc(m.by?whoName(m.by):"(기록 없음)")+'</span><span>'+esc(keyLabel(k))+'</span></li>';
