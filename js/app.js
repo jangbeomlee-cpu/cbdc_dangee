@@ -2657,6 +2657,38 @@
     if(ix<0)svc.push(it);
     bcReset();bcSave(ix<0?"항목을 추가했습니다.":"항목을 저장했습니다.");
   });
+  /* 사업비 구성 및 집행현황(각 사업 사업 현황): 관리탭 합계 */
+  var BUDG=[["용역비",["용역관리"],"var(--accent2)"],["공사비",["조성공사","공사관리"],"var(--accent)"],["관급자재",["관급자재"],"var(--ci-g)"]];
+  function budRows(p){
+    return BUDG.map(function(g){
+      var r={n:g[0],col:g[2],sets:[],cnt:0,a:0,x:0};
+      setsOf(p).forEach(function(S){if(g[1].indexOf(S.hd)<0)return;r.sets.push(S);
+        (S.data||[]).forEach(function(c){if(!c||!c.n)return;r.cnt++;r.a+=(+c.a||0)+(+c.fee||0);r.x+=gv(c);});});
+      return r;});
+  }
+  function renderBud(){
+    var el=document.getElementById("bud");if(sel<0||!projects[sel]){el.innerHTML="";return;}
+    var R=budRows(sel),A=0,X=0,N=0;R.forEach(function(r){A+=r.a;X+=r.x;N+=r.cnt;});
+    function pct(a,b){return b>0?Math.round(a/b*1000)/10:0;}
+    function amt(n){return '<span title="'+won(n)+'원">'+eok(n)+'</span>';}
+    var ref="";(story[sel]&&story[sel].k||[]).forEach(function(k){if(!ref&&/사업비/.test(k[0]))ref=k[1];});
+    var h='<h2>사업비 구성 및 집행현황</h2><div class="svc-kpis">'+
+      '<div><b title="'+won(A)+'원">'+eok(A)+'</b><span>총사업비 (관리탭 계약금액 합계, '+N+'건)</span></div>'+
+      '<div><b title="'+won(X)+'원">'+eok(X)+'</b><span>집행금액 (총 지급액)</span></div>'+
+      '<div><b>'+pct(X,A)+'%</b><span>집행률</span></div>'+
+      '<div><b title="'+won(A-X)+'원"'+(A-X<0?' class="neg"':'')+'>'+eok(A-X)+'</b><span>잔액</span></div></div>';
+    h+='<div class="bud-mix" role="img" aria-label="사업비 구성비">'+(A>0?R.filter(function(r){return r.a>0;}).map(function(r){return '<i style="width:'+pct(r.a,A)+'%;background:'+r.col+'" title="'+r.n+' '+pct(r.a,A)+'%"></i>';}).join(""):'<i class="none"></i>')+'</div>'+
+      '<ul class="bud-leg">'+R.map(function(r){return '<li><i style="background:'+r.col+'"></i>'+r.n+' '+pct(r.a,A)+'%</li>';}).join("")+'</ul>';
+    h+='<div class="svc-wrap"><table class="bud-t"><thead><tr><th>구분</th><th>관리탭</th><th class="num">건수</th><th class="num">계약금액</th><th class="num">구성비</th><th class="num">집행금액</th><th>집행률</th><th class="num">잔액</th></tr></thead><tbody>'+
+      R.map(function(r){var q=pct(r.x,r.a);
+        return '<tr><th scope="row"><i class="dot" style="background:'+r.col+'"></i>'+r.n+'</th><td>'+(r.sets.length?r.sets.map(function(S){return '<button class="lnk" type="button" data-sub="'+esc(S.id)+'">'+esc(S.label)+'</button>';}).join(" "):'<span class="sub">탭 없음</span>')+'</td>'+
+          '<td class="num">'+r.cnt+'</td><td class="num">'+amt(r.a)+'</td><td class="num">'+pct(r.a,A)+'%</td><td class="num">'+amt(r.x)+'</td>'+
+          '<td><div class="bud-q"><div class="bar"><i style="width:'+Math.min(100,q)+'%;--pc:'+r.col+'"></i></div><span>'+q+'%</span></div></td><td class="num'+(r.a-r.x<0?' neg':'')+'">'+amt(r.a-r.x)+'</td></tr>';}).join("")+
+      '</tbody><tfoot><tr><th scope="row">총사업비</th><td></td><td class="num">'+N+'</td><td class="num">'+amt(A)+'</td><td class="num">'+(A>0?"100%":"0%")+'</td><td class="num">'+amt(X)+'</td>'+
+      '<td><div class="bud-q"><div class="bar"><i style="width:'+Math.min(100,pct(X,A))+'%"></i></div><span>'+pct(X,A)+'%</span></div></td><td class="num'+(A-X<0?' neg':'')+'">'+amt(A-X)+'</td></tr></tfoot></table></div>';
+    h+='<p class="legend">각 관리탭(용역관리·조성공사·공사관리·관급자재)에 입력된 계약을 자동으로 더한 값입니다. 관급자재 계약금액은 조달수수료를 포함하고, 집행금액은 각 계약의 총 지급액(지급 내역 합계 또는 직접 입력한 집행액)입니다. 금액에 마우스를 올리면 원 단위가 보입니다.'+(ref?' 사업 개요의 사업비: '+esc(ref)+'.':'')+'</p>';
+    el.innerHTML=h;
+  }
   function renderView(){
     var ex=(sel<0&&sub==="exp"),C=null,X=expItems();
     var jd=(sel===0&&sub==="jcd"),cd=(sel>=0&&sub==="card");
@@ -2672,7 +2704,8 @@
     var allv=(sel<0&&!on);document.getElementById("dash").classList.toggle("all",allv);document.querySelector(".wrap").classList.toggle("wide",allv);
     document.getElementById("mg").hidden=on;
     document.getElementById("cal").hidden=on||sel>=0;
-    document.getElementById("news").hidden=on||sel>=0; // 뉴스는 전체 사업 화면에서만 // 일정 달력은 전체 사업 화면에서만 관리
+    document.getElementById("news").hidden=on||sel>=0;
+    var bu=document.getElementById("bud");bu.hidden=on||sel<0;if(!bu.hidden)renderBud(); // 뉴스는 전체 사업 화면에서만 // 일정 달력은 전체 사업 화면에서만 관리
     document.getElementById("story").hidden=on||allv;
     document.getElementById("svc").hidden=!(ex||!!C);
     document.getElementById("jcp").hidden=!jd;
