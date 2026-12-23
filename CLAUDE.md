@@ -28,6 +28,7 @@
 - 하위 탭: 전체 사업=`사업 현황`+`계약 만료 임박`, 각 사업=`사업 현황`+그 사업의 `SETS`(용역관리/조성공사/관급자재). 음성 휴먼은 용역관리 (휴먼)·(폐수), 공사관리 (휴먼)·(폐수), 관급자재(조성공사 탭 대신 공사관리 둘). 청주 밀레니엄타운은 용역관리·조성공사·관급자재 각각 (1공구)·(2공구).
 - `render()`가 전체를 다시 그린다. `renderView()`가 어떤 본문을 보일지 결정(`#mg`, `#cal`, `#story` ↔ `#svc`).
 - 탭 이름 수정: 사업 탭 줄 끝의 '탭 이름·순서 수정'(`data-rn`) → 패널 `#rn`(폼 `#rnf`, 원래대로 `data-rnreset`). 저장값 `biz-dash-names-v1`=`[{k:"all"|"p0"~"p3"|"s:<묶음 id>", n}]`(기본값과 다른 것만). `applyNames()`가 `projects[].n`(원래 이름 `DEFP`), `allName`(전체 사업), `SETS[].label`(원래 `dlabel`)에 덮어쓴다. 사업 이름을 바꾸면 카드·달력·일정 표기도 바뀐다. 계약 화면 제목은 `label · title`.
+- 각 사업 화면(`.dash:not(.all)`)에서 '다가오는 주요 일정' 칸은 `contain:size`로 왼쪽 '사업별 진행 현황' 높이에 맞추고(최소 320px) 넘치는 목록 `#ms`는 스크롤(좁은 화면은 최대 420px).
 - 일정 달력(`#cal`)은 전체 사업(`sel<0`)의 사업 현황에서만 보인다. 각 사업 탭에서는 숨긴다(일정 추가 시 사업 선택은 달력 폼의 '사업' 항목으로).
 - 상태: `sel`(선택 사업, -1=전체), `sub`(하위 탭 id), `cur`/`svc`(현재 계약 묶음), `sedit`/`sdelAsk`(항목 수정·삭제 확인), `msel`/`dedit`/`ddelAsk`(관급자재 선택 자재·반입 수정·삭제).
 - 이벤트는 `document` 위임(`data-*` 속성: `data-p` 사업, `data-sub` 하위 탭, `data-sedit/sdel/sdelok/sno` 항목, `data-mpick/dedit/ddel/ddelok/dno` 반입, `data-go` 만료 목록 → 계약 이동, `data-cal/day/del` 달력).
