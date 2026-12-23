@@ -790,3 +790,5 @@ small.dvm{display:block;color:var(--ok)}
 .bud-t tr.sum td{background:var(--surface2);font-weight:700}
 .rnf label.ck{display:flex;align-items:center;gap:8px;font-size:15px}
 .rnf label.ck[hidden]{display:none}
+@keyframes budin{from{background:var(--accent-soft)}to{background:transparent}}
+.bud-t tr.bud-new td,.bud-t tr.bud-new th{animation:budin 1.6s ease-out}

@@ -538,7 +538,7 @@
   /* 하위 탭(관리대장 탭) 순서: [{p:사업 번호, o:[묶음 id…]}] (기본 순서면 그 사업 항목 없음) */
   var UKEY="biz-dash-suborder-v1",uord=[],sdrag=null;
   /* 사업비 구성 및 집행현황에서 뺀 관리탭 id 목록 */
-  var BKEY="biz-dash-bud-v1",bud=[],budCfg=false;
+  var BKEY="biz-dash-bud-v1",bud=[],budCfg=false,budNew="";
   try{bud=JSON.parse(localStorage.getItem(BKEY)||"[]")||[];}catch(e){bud=[];}
   function budOk(){return Array.isArray(bud)?bud.filter(function(x){return typeof x==="string";}):[];}
   try{uord=JSON.parse(localStorage.getItem(UKEY)||"[]")||[];}catch(e){uord=[];}
@@ -2683,7 +2683,7 @@
   }
   function renderBud(){
     var el=document.getElementById("bud");if(sel<0||!projects[sel]){el.innerHTML="";return;}
-    var R=budRows(sel),A=0,X=0,N=0;R.forEach(function(r){A+=r.a;X+=r.x;N+=r.cnt;});
+    var R=budRows(sel).filter(function(G){return G.t.length;}),A=0,X=0,N=0;R.forEach(function(r){A+=r.a;X+=r.x;N+=r.cnt;});
     function pct(a,b){return b>0?Math.round(a/b*1000)/10:0;}
     function amt(n){return '<span title="'+won(n)+'원">'+eok(n)+'</span>';}
     function cells(r,col){var q=pct(r.x,r.a);
@@ -2704,10 +2704,9 @@
     h+='<div class="svc-wrap"><table class="bud-t"><thead><tr><th>구분</th><th>관리탭</th><th class="num">건수</th><th class="num">계약금액</th><th class="num">구성비</th><th class="num">집행금액</th><th>집행률</th><th class="num">잔액</th></tr></thead><tbody>'+
       R.map(function(G){
         var hd='<th scope="row" rowspan="'+(G.t.length>1?G.t.length+1:1)+'"><i class="dot" style="background:'+G.col+'"></i>'+G.n+'</th>';
-        if(!G.t.length)return '<tr>'+hd+'<td><span class="sub">연결된 탭 없음</span></td>'+cells(G,G.col)+'</tr>';
-        return G.t.map(function(r,k){return '<tr>'+(k?'':hd)+'<td><button class="lnk" type="button" data-sub="'+esc(r.S.id)+'">'+esc(r.S.label)+'</button></td>'+cells(r,G.col)+'</tr>';}).join("")+
+        return G.t.map(function(r,k){return '<tr'+(budNew===r.S.id?' class="bud-new"':'')+'>'+(k?'':hd)+'<td><button class="lnk" type="button" data-sub="'+esc(r.S.id)+'">'+esc(r.S.label)+'</button></td>'+cells(r,G.col)+'</tr>';}).join("")+
           (G.t.length>1?'<tr class="sum"><td>'+G.n+' 소계</td>'+cells(G,G.col)+'</tr>':'');
-      }).join("")+
+      }).join("")+(R.length?'':'<tr><td colspan="8" class="sub">연결된 관리탭이 없습니다. \'연결할 관리탭 선택\'에서 체크하세요.</td></tr>')+
       '</tbody><tfoot><tr><th scope="row">총사업비</th><td></td><td class="num">'+N+'</td><td class="num">'+amt(A)+'</td><td class="num">'+(A>0?"100%":"0%")+'</td><td class="num">'+amt(X)+'</td>'+
       '<td><div class="bud-q"><div class="bar"><i style="width:'+Math.min(100,pct(X,A))+'%"></i></div><span>'+pct(X,A)+'%</span></div></td><td class="num'+(A-X<0?' neg':'')+'">'+amt(A-X)+'</td></tr></tfoot></table></div>';
     h+='<p class="legend">각 관리탭(용역관리·조성공사·공사관리·관급자재)에 입력된 계약을 탭별로 더한 값입니다. 관리탭이 여러 개면 탭마다 한 줄씩 따로 보이고 구분 소계가 붙습니다. 관급자재 계약금액은 조달수수료를 포함하고, 집행금액은 각 계약의 총 지급액입니다. 금액에 마우스를 올리면 원 단위가 보입니다.'+
@@ -2720,7 +2719,7 @@
   document.addEventListener("change",function(e){
     var c=e.target.closest&&e.target.closest("[data-budck]");if(!c)return;
     var id=c.getAttribute("data-budck"),ex=budOk().filter(function(x){return x!==id;});
-    if(!c.checked)ex.push(id);bud=ex;put(BKEY);renderBud();
+    if(!c.checked)ex.push(id);bud=ex;budNew=c.checked?id:"";put(BKEY);renderBud();budNew="";
   });
   function renderView(){
     var ex=(sel<0&&sub==="exp"),C=null,X=expItems();
