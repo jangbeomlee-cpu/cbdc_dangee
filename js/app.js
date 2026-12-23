@@ -1011,10 +1011,11 @@
   function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   function lsHas(k){try{return localStorage.getItem(k)!=null;}catch(e){return false;}}
   var NWMSG="이 계정은 서버에 저장할 권한이 없어, 고친 내용이 이 화면에만 남고 새로 고치면 사라집니다. 소유자에게 claude.ai 공유 메뉴에서 '편집자' 권한을 요청하세요(같은 회사·팀 조직 계정이면 '참여자'도 됩니다).";
-  var wDiag={can:"응답 전",err:""};
+  var wDiag={can:"받지 못함",err:""};
+  var NOIDMSG="claude.ai가 지금 이 화면을 연 계정을 알아보지 못해 저장이 거부됐습니다. 공유받은 이메일 계정으로 claude.ai에 로그인한 브라우저(크롬·엣지 등)에서 링크를 여세요. 카카오톡·문자 안에서 바로 열리는 창이나 로그인 안 된 창에서는 저장할 수 없습니다.";
   function noWrite(){var el=document.getElementById("nowrite");if(!el)return;el.hidden=canW!==false;
-    el.textContent=NWMSG+" [진단: 로그인 계정 "+(myId?"확인됨":"확인 안 됨")+" · 쓰기 권한 응답 "+wDiag.can+" · 서버 연결 "+(db?(dbOK?"됨":"불러오는 중"):"안 됨")+(wDiag.err?" · 서버 거부 "+wDiag.err:"")+"] 공유를 바꾼 뒤에는 페이지를 새로 고쳐야 적용됩니다.";}
-  function put(k){var v=keyVal(k);lsSet(k,v);if(db&&dbOK){if(canW===false){noWrite();cToast("저장되지 않았습니다. "+NWMSG);}dbPut(k,v);}}
+    el.textContent=(myId?NWMSG:NOIDMSG)+" [진단: 로그인 계정 "+(myId?"확인됨":"확인 안 됨")+" · 쓰기 권한 응답 "+wDiag.can+" · 서버 연결 "+(db?(dbOK?"됨":"불러오는 중"):"안 됨")+(wDiag.err?" · 서버 거부 "+wDiag.err:"")+"] 공유를 바꾼 뒤에는 페이지를 새로 고쳐야 적용됩니다.";}
+  function put(k){var v=keyVal(k);lsSet(k,v);if(db&&dbOK){if(canW===false){noWrite();cToast("저장되지 않았습니다. "+(myId?NWMSG:NOIDMSG));}dbPut(k,v);}}
   function dbPut(k,v){wq[k]={v:v==null?null:JSON.parse(JSON.stringify(v))};if(!wbusy[k])dbFlush(k);}
   function dbFlush(k){/* 문서마다 한 번에 하나씩 쓴다 */
     var job=wq[k];if(!job){wbusy[k]=false;return;}
@@ -1024,7 +1025,7 @@
     Promise.resolve(pr).then(function(){if(syncSt==="err")setSync("ok");},function(e){
       var cd=e&&e.code,ms=String((cd||"")+" "+(e&&e.message||"")),np=/invalid_argument|perm|denied|not_permitted|forbid|unauth|read.?only|not allowed|권한/i.test(ms)&&cd!=="quota_exceeded";
       wDiag.err=String(cd||"")+(e&&e.message?" "+String(e.message).slice(0,80):"");
-      if(np){var was=canW;canW=false;noWrite();renderCollab();if(was!==false)cToast("저장되지 않았습니다. "+NWMSG);}
+      if(np){var was=canW;canW=false;noWrite();renderCollab();if(was!==false)cToast("저장되지 않았습니다. "+(myId?NWMSG:NOIDMSG));}
       else cToast(cd==="quota_exceeded"?"서버 저장 공간이 가득 차 저장되지 않았습니다.":"서버 저장에 실패했습니다("+String(cd||"오류")+"). 잠시 뒤 다시 저장해 보세요.");
       setSync("err",cd==="quota_exceeded"?"서버 저장 공간이 가득 찼습니다.":(np?NWMSG:""));
     }).then(function(){dbFlush(k);});
