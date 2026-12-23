@@ -1011,7 +1011,9 @@
   function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   function lsHas(k){try{return localStorage.getItem(k)!=null;}catch(e){return false;}}
   var NWMSG="이 계정은 서버에 저장할 권한이 없어, 고친 내용이 이 화면에만 남고 새로 고치면 사라집니다. 소유자에게 claude.ai 공유 메뉴에서 '편집자' 권한을 요청하세요(같은 회사·팀 조직 계정이면 '참여자'도 됩니다).";
-  function noWrite(){var el=document.getElementById("nowrite");if(el){el.hidden=canW!==false;el.textContent=NWMSG;}}
+  var wDiag={can:"응답 전",err:""};
+  function noWrite(){var el=document.getElementById("nowrite");if(!el)return;el.hidden=canW!==false;
+    el.textContent=NWMSG+" [진단: 로그인 계정 "+(myId?"확인됨":"확인 안 됨")+" · 쓰기 권한 응답 "+wDiag.can+" · 서버 연결 "+(db?(dbOK?"됨":"불러오는 중"):"안 됨")+(wDiag.err?" · 서버 거부 "+wDiag.err:"")+"] 공유를 바꾼 뒤에는 페이지를 새로 고쳐야 적용됩니다.";}
   function put(k){var v=keyVal(k);lsSet(k,v);if(db&&dbOK){if(canW===false){noWrite();cToast("저장되지 않았습니다. "+NWMSG);}dbPut(k,v);}}
   function dbPut(k,v){wq[k]={v:v==null?null:JSON.parse(JSON.stringify(v))};if(!wbusy[k])dbFlush(k);}
   function dbFlush(k){/* 문서마다 한 번에 하나씩 쓴다 */
@@ -1021,6 +1023,7 @@
     try{myW[k]=Date.now();var bd={v:job.v,at:new Date().toISOString()};if(myId)bd.by=myId;pr=job.v==null?ref.delete():ref.set(bd);}catch(e){pr=Promise.reject(e);}
     Promise.resolve(pr).then(function(){if(syncSt==="err")setSync("ok");},function(e){
       var cd=e&&e.code,ms=String((cd||"")+" "+(e&&e.message||"")),np=/invalid_argument|perm|denied|not_permitted|forbid|unauth|read.?only|not allowed|권한/i.test(ms)&&cd!=="quota_exceeded";
+      wDiag.err=String(cd||"")+(e&&e.message?" "+String(e.message).slice(0,80):"");
       if(np){var was=canW;canW=false;noWrite();renderCollab();if(was!==false)cToast("저장되지 않았습니다. "+NWMSG);}
       else cToast(cd==="quota_exceeded"?"서버 저장 공간이 가득 차 저장되지 않았습니다.":"서버 저장에 실패했습니다("+String(cd||"오류")+"). 잠시 뒤 다시 저장해 보세요.");
       setSync("err",cd==="quota_exceeded"?"서버 저장 공간이 가득 찼습니다.":(np?NWMSG:""));
@@ -1146,7 +1149,7 @@
     C.use("user").then(function(u){
       if(!u)return;usr=u;
       Promise.resolve(u.me()).then(function(m){if(m){myId=typeof m.id==="string"?m.id:null;myCol=cOkCol(m.color);if(myId){pnames[myId]=m.name||"";pask[myId]=1;}}presenceNow(true);renderCollab();},function(){});
-      Promise.resolve(u.can("data.write")).then(function(v){if(v===true||v===false)canW=v;noWrite();renderCollab();},function(){});
+      Promise.resolve(u.can("data.write")).then(function(v){wDiag.can=v===true?"있음":v===false?"없음":"알 수 없음";if(v===true||v===false)canW=v;noWrite();renderCollab();},function(){wDiag.can="오류";});
       askNames(Object.keys(cmeta).map(function(k){return cmeta[k].by;}));
     },function(){});
     C.use("room").then(function(r){
