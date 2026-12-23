@@ -782,3 +782,11 @@ small.dvm{display:block;color:var(--ok)}
 .bud-t .sub{color:var(--sub)}
 .bud-q{display:flex;align-items:center;gap:10px;min-width:150px}.bud-q .bar{flex:1}.bud-q span{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:700px){.bud{padding:18px}}
+.bud-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bud-cfg{display:flex;flex-wrap:wrap;gap:8px 22px;padding:14px 18px;margin:0 0 18px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);font-size:15px}
+.bud-cfg p{flex-basis:100%;margin:0;color:var(--sub)}
+.bud-cfg label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.bud-cfg small{font-size:15px;color:var(--sub)}
+.bud-t tr.sum td{background:var(--surface2);font-weight:700}
+.rnf label.ck{display:flex;align-items:center;gap:8px;font-size:15px}
+.rnf label.ck[hidden]{display:none}

@@ -537,6 +537,10 @@
   }
   /* 하위 탭(관리대장 탭) 순서: [{p:사업 번호, o:[묶음 id…]}] (기본 순서면 그 사업 항목 없음) */
   var UKEY="biz-dash-suborder-v1",uord=[],sdrag=null;
+  /* 사업비 구성 및 집행현황에서 뺀 관리탭 id 목록 */
+  var BKEY="biz-dash-bud-v1",bud=[],budCfg=false;
+  try{bud=JSON.parse(localStorage.getItem(BKEY)||"[]")||[];}catch(e){bud=[];}
+  function budOk(){return Array.isArray(bud)?bud.filter(function(x){return typeof x==="string";}):[];}
   try{uord=JSON.parse(localStorage.getItem(UKEY)||"[]")||[];}catch(e){uord=[];}
   function setsOf(p){
     var L=SETS.filter(function(S){return S.p===p;}),r=(Array.isArray(uord)?uord:[]).filter(function(x){return x&&x.p===p&&Array.isArray(x.o);})[0];
@@ -941,6 +945,7 @@
         '<form class="rnf" id="xsf"><fieldset><legend>새 탭</legend>'+
         '<label><span>종류</span><select name="hd">'+HDS.map(function(x){return '<option>'+x+'</option>';}).join("")+'</select></label>'+
         '<label class="w2"><span>탭 이름</span><input name="label" required maxlength="40" value="'+esc(xsName(sel,"용역관리"))+'"></label>'+
+        '<label class="w2 ck" data-budrow="1"><input type="checkbox" name="bud" checked> 사업비 구성 및 집행현황에 포함 (따로 한 줄로 표시)</label>'+
         '</fieldset><div class="btns"><button class="add" type="submit">탭 추가</button><button class="cbtn" type="button" data-xpclose="1">닫기</button></div></form>';
     }
     el.innerHTML=h+(xpMsg?'<p class="sp-msg" role="status">'+esc(xpMsg)+'</p>':'');
@@ -971,6 +976,7 @@
     var f=e.target.form;if(!f||f.id!=="xsf"||e.target.name!=="hd")return;
     var L=f.elements.label,old=L.getAttribute("data-auto")||L.defaultValue;
     if(L.value===old){L.value=xsName(sel,e.target.value);L.setAttribute("data-auto",L.value);}
+    var br=f.querySelector("[data-budrow]");if(br)br.hidden=!budHd(e.target.value);
   });
   document.addEventListener("submit",function(e){
     var f=e.target;
@@ -985,14 +991,16 @@
       e.preventDefault();var hd=f.elements.hd.value,lb=f.elements.label.value.trim()||xsName(sel,hd);
       if(HDS.indexOf(hd)<0||sel<0)return;
       var id=newId("x");
-      xs=xsOk().concat([{id:id,p:sel,hd:hd,label:lb.slice(0,40)}]);put(XKEY);rebuildAll();
+      xs=xsOk().concat([{id:id,p:sel,hd:hd,label:lb.slice(0,40)}]);put(XKEY);
+      if(budHd(hd)&&f.elements.bud&&!f.elements.bud.checked){bud=budOk().concat([id]);put(BKEY);}
+      rebuildAll();
       sub=id;xpMode="";xpMsg="";render();return;
     }
   });
-  function allKeys(){return [PKEY,XKEY,CKEY,NKEY,SKEY,OKEY,UKEY,MKEY,DKEY,WKEY,AKEY].concat(SETS.map(function(S){return S.key;}),projects.map(function(x,i){return CARDK(i);}));}
+  function allKeys(){return [PKEY,XKEY,CKEY,NKEY,SKEY,OKEY,UKEY,BKEY,MKEY,DKEY,WKEY,AKEY].concat(SETS.map(function(S){return S.key;}),projects.map(function(x,i){return CARDK(i);}));}
   function setByKey(k){return SETS.filter(function(S){return S.key===k;})[0]||null;}
-  function keyVal(k){var ci=cardIx(k);if(ci>=0)return cdV(ci);if(k===AKEY)return adm;if(k===WKEY)return wxs;if(k===DKEY)return jcd;if(k===CKEY)return cal;if(k===NKEY)return rnm;if(k===SKEY)return stv;if(k===OKEY)return ord;if(k===UKEY)return uord;if(k===MKEY)return memos;if(k===PKEY)return apj;if(k===XKEY)return xs;var S=setByKey(k);return S?S.data:undefined;}
-  function isDef(k){if(k===WKEY)return JSON.stringify(wxs)===WDEF;if(k===DKEY)return JSON.stringify(jcd)===jcDef;var v=keyVal(k);if(cardIx(k)>=0)return !v.length;if(k===CKEY||k===NKEY||k===SKEY||k===OKEY||k===UKEY||k===MKEY||k===PKEY||k===XKEY||k===AKEY)return !v.length;var S=setByKey(k);return !S||JSON.stringify(v)===S.def;}
+  function keyVal(k){var ci=cardIx(k);if(ci>=0)return cdV(ci);if(k===AKEY)return adm;if(k===WKEY)return wxs;if(k===DKEY)return jcd;if(k===CKEY)return cal;if(k===NKEY)return rnm;if(k===SKEY)return stv;if(k===OKEY)return ord;if(k===UKEY)return uord;if(k===BKEY)return bud;if(k===MKEY)return memos;if(k===PKEY)return apj;if(k===XKEY)return xs;var S=setByKey(k);return S?S.data:undefined;}
+  function isDef(k){if(k===WKEY)return JSON.stringify(wxs)===WDEF;if(k===DKEY)return JSON.stringify(jcd)===jcDef;var v=keyVal(k);if(cardIx(k)>=0)return !v.length;if(k===CKEY||k===NKEY||k===SKEY||k===OKEY||k===UKEY||k===BKEY||k===MKEY||k===PKEY||k===XKEY||k===AKEY)return !v.length;var S=setByKey(k);return !S||JSON.stringify(v)===S.def;}
   function applyKey(k,v){/* v가 없거나 빈 배열이면 기본값 */
     var ci=cardIx(k);if(ci>=0){cardv[ci]=cardOk(v);if(ci===sel)cdSig="";return;}
     if(k===AKEY){adm=admOk(v);renderMgr();return;}
@@ -1003,6 +1011,7 @@
     if(k===SKEY){stv=Array.isArray(v)?v:[];applyStory();return;}
     if(k===OKEY){ord=Array.isArray(v)?v:[];return;}
     if(k===UKEY){uord=Array.isArray(v)?v:[];return;}
+    if(k===BKEY){bud=Array.isArray(v)?v:[];return;}
     if(k===MKEY){memos=Array.isArray(v)?v:[];return;}
     if(k===PKEY){apj=Array.isArray(v)?v:[];rebuildAll();return;}
     if(k===XKEY){xs=Array.isArray(v)?v:[];rebuildAll();return;}
@@ -1096,7 +1105,7 @@
   var usr=null,myId=null,myCol="",canW=null,room=null,peers=[],cmeta={},cOpen=false,pendR=false,myW={},pnames={},pcols={},pask={},lastPres="",whoT=Date.now(),cToastT=null;
   function keyLabel(k){
     var ci=cardIx(k);if(ci>=0)return "사업관리카드 · "+(projects[ci]?projects[ci].n:"");
-    var M={};M[PKEY]="사업 목록";M[XKEY]="관리대장 탭 목록";M[CKEY]="일정 달력";M[NKEY]="탭 이름";M[SKEY]="사업 정보";M[OKEY]="사업 탭 순서";M[UKEY]="관리대장 탭 순서";M[MKEY]="단계 메모";M[DKEY]="제천 세부추진일정";M[WKEY]="시계·날씨 위젯 설정";M[AKEY]="관리자 정보";
+    var M={};M[PKEY]="사업 목록";M[XKEY]="관리대장 탭 목록";M[CKEY]="일정 달력";M[NKEY]="탭 이름";M[SKEY]="사업 정보";M[OKEY]="사업 탭 순서";M[UKEY]="관리대장 탭 순서";M[BKEY]="사업비 집행현황 연결";M[MKEY]="단계 메모";M[DKEY]="제천 세부추진일정";M[WKEY]="시계·날씨 위젯 설정";M[AKEY]="관리자 정보";
     if(M[k])return M[k];
     var S=setByKey(k);if(S)return (projects[S.p]?projects[S.p].n+" · ":"")+S.label;
     return "데이터";
@@ -2659,20 +2668,33 @@
   });
   /* 사업비 구성 및 집행현황(각 사업 사업 현황): 관리탭 합계 */
   var BUDG=[["용역비",["용역관리"],"var(--accent2)"],["공사비",["조성공사","공사관리"],"var(--accent)"],["관급자재",["관급자재"],"var(--ci-g)"]];
+  function budHd(hd){return BUDG.some(function(g){return g[1].indexOf(hd)>=0;});}
+  function budSets(p){return setsOf(p).filter(function(S){return budHd(S.hd);});}
+  /* 구분마다 연결된 탭을 각각 한 줄로(합치지 않음) */
   function budRows(p){
+    var ex=budOk();
     return BUDG.map(function(g){
-      var r={n:g[0],col:g[2],sets:[],cnt:0,a:0,x:0};
-      setsOf(p).forEach(function(S){if(g[1].indexOf(S.hd)<0)return;r.sets.push(S);
-        (S.data||[]).forEach(function(c){if(!c||!c.n)return;r.cnt++;r.a+=(+c.a||0)+(+c.fee||0);r.x+=gv(c);});});
-      return r;});
+      var G={n:g[0],col:g[2],t:[],cnt:0,a:0,x:0};
+      setsOf(p).forEach(function(S){if(g[1].indexOf(S.hd)<0||ex.indexOf(S.id)>=0)return;
+        var r={S:S,cnt:0,a:0,x:0};
+        (S.data||[]).forEach(function(c){if(!c||!c.n)return;r.cnt++;r.a+=(+c.a||0)+(+c.fee||0);r.x+=gv(c);});
+        G.t.push(r);G.cnt+=r.cnt;G.a+=r.a;G.x+=r.x;});
+      return G;});
   }
   function renderBud(){
     var el=document.getElementById("bud");if(sel<0||!projects[sel]){el.innerHTML="";return;}
     var R=budRows(sel),A=0,X=0,N=0;R.forEach(function(r){A+=r.a;X+=r.x;N+=r.cnt;});
     function pct(a,b){return b>0?Math.round(a/b*1000)/10:0;}
     function amt(n){return '<span title="'+won(n)+'원">'+eok(n)+'</span>';}
+    function cells(r,col){var q=pct(r.x,r.a);
+      return '<td class="num">'+r.cnt+'</td><td class="num">'+amt(r.a)+'</td><td class="num">'+pct(r.a,A)+'%</td><td class="num">'+amt(r.x)+'</td>'+
+        '<td><div class="bud-q"><div class="bar"><i style="width:'+Math.min(100,q)+'%'+(col?';--pc:'+col:'')+'"></i></div><span>'+q+'%</span></div></td><td class="num'+(r.a-r.x<0?' neg':'')+'">'+amt(r.a-r.x)+'</td>';}
     var ref="";(story[sel]&&story[sel].k||[]).forEach(function(k){if(!ref&&/사업비/.test(k[0]))ref=k[1];});
-    var h='<h2>사업비 구성 및 집행현황</h2><div class="svc-kpis">'+
+    var all=budSets(sel),ex=budOk(),off=all.filter(function(S){return ex.indexOf(S.id)>=0;});
+    var h='<div class="bud-top"><h2>사업비 구성 및 집행현황</h2><button class="cbtn" type="button" data-budcfg="1" aria-expanded="'+budCfg+'">'+(budCfg?"연결 선택 닫기":"연결할 관리탭 선택")+'</button></div>';
+    if(budCfg)h+='<div class="bud-cfg"><p>체크한 관리탭만 아래 표와 합계에 들어갑니다. 바꾸면 바로 저장됩니다.</p>'+
+      (all.length?all.map(function(S){return '<label><input type="checkbox" data-budck="'+esc(S.id)+'"'+(ex.indexOf(S.id)<0?" checked":"")+'> '+esc(S.label)+' <small>('+esc(S.hd)+')</small></label>';}).join(""):'<p class="sub">연결할 수 있는 관리탭이 없습니다.</p>')+'</div>';
+    h+='<div class="svc-kpis">'+
       '<div><b title="'+won(A)+'원">'+eok(A)+'</b><span>총사업비 (관리탭 계약금액 합계, '+N+'건)</span></div>'+
       '<div><b title="'+won(X)+'원">'+eok(X)+'</b><span>집행금액 (총 지급액)</span></div>'+
       '<div><b>'+pct(X,A)+'%</b><span>집행률</span></div>'+
@@ -2680,15 +2702,26 @@
     h+='<div class="bud-mix" role="img" aria-label="사업비 구성비">'+(A>0?R.filter(function(r){return r.a>0;}).map(function(r){return '<i style="width:'+pct(r.a,A)+'%;background:'+r.col+'" title="'+r.n+' '+pct(r.a,A)+'%"></i>';}).join(""):'<i class="none"></i>')+'</div>'+
       '<ul class="bud-leg">'+R.map(function(r){return '<li><i style="background:'+r.col+'"></i>'+r.n+' '+pct(r.a,A)+'%</li>';}).join("")+'</ul>';
     h+='<div class="svc-wrap"><table class="bud-t"><thead><tr><th>구분</th><th>관리탭</th><th class="num">건수</th><th class="num">계약금액</th><th class="num">구성비</th><th class="num">집행금액</th><th>집행률</th><th class="num">잔액</th></tr></thead><tbody>'+
-      R.map(function(r){var q=pct(r.x,r.a);
-        return '<tr><th scope="row"><i class="dot" style="background:'+r.col+'"></i>'+r.n+'</th><td>'+(r.sets.length?r.sets.map(function(S){return '<button class="lnk" type="button" data-sub="'+esc(S.id)+'">'+esc(S.label)+'</button>';}).join(" "):'<span class="sub">탭 없음</span>')+'</td>'+
-          '<td class="num">'+r.cnt+'</td><td class="num">'+amt(r.a)+'</td><td class="num">'+pct(r.a,A)+'%</td><td class="num">'+amt(r.x)+'</td>'+
-          '<td><div class="bud-q"><div class="bar"><i style="width:'+Math.min(100,q)+'%;--pc:'+r.col+'"></i></div><span>'+q+'%</span></div></td><td class="num'+(r.a-r.x<0?' neg':'')+'">'+amt(r.a-r.x)+'</td></tr>';}).join("")+
+      R.map(function(G){
+        var hd='<th scope="row" rowspan="'+(G.t.length>1?G.t.length+1:1)+'"><i class="dot" style="background:'+G.col+'"></i>'+G.n+'</th>';
+        if(!G.t.length)return '<tr>'+hd+'<td><span class="sub">연결된 탭 없음</span></td>'+cells(G,G.col)+'</tr>';
+        return G.t.map(function(r,k){return '<tr>'+(k?'':hd)+'<td><button class="lnk" type="button" data-sub="'+esc(r.S.id)+'">'+esc(r.S.label)+'</button></td>'+cells(r,G.col)+'</tr>';}).join("")+
+          (G.t.length>1?'<tr class="sum"><td>'+G.n+' 소계</td>'+cells(G,G.col)+'</tr>':'');
+      }).join("")+
       '</tbody><tfoot><tr><th scope="row">총사업비</th><td></td><td class="num">'+N+'</td><td class="num">'+amt(A)+'</td><td class="num">'+(A>0?"100%":"0%")+'</td><td class="num">'+amt(X)+'</td>'+
       '<td><div class="bud-q"><div class="bar"><i style="width:'+Math.min(100,pct(X,A))+'%"></i></div><span>'+pct(X,A)+'%</span></div></td><td class="num'+(A-X<0?' neg':'')+'">'+amt(A-X)+'</td></tr></tfoot></table></div>';
-    h+='<p class="legend">각 관리탭(용역관리·조성공사·공사관리·관급자재)에 입력된 계약을 자동으로 더한 값입니다. 관급자재 계약금액은 조달수수료를 포함하고, 집행금액은 각 계약의 총 지급액(지급 내역 합계 또는 직접 입력한 집행액)입니다. 금액에 마우스를 올리면 원 단위가 보입니다.'+(ref?' 사업 개요의 사업비: '+esc(ref)+'.':'')+'</p>';
+    h+='<p class="legend">각 관리탭(용역관리·조성공사·공사관리·관급자재)에 입력된 계약을 탭별로 더한 값입니다. 관리탭이 여러 개면 탭마다 한 줄씩 따로 보이고 구분 소계가 붙습니다. 관급자재 계약금액은 조달수수료를 포함하고, 집행금액은 각 계약의 총 지급액입니다. 금액에 마우스를 올리면 원 단위가 보입니다.'+
+      (off.length?' 연결에서 뺀 탭: '+off.map(function(S){return esc(S.label);}).join(", ")+'.':'')+(ref?' 사업 개요의 사업비: '+esc(ref)+'.':'')+'</p>';
     el.innerHTML=h;
   }
+  document.addEventListener("click",function(e){
+    if(e.target.closest("[data-budcfg]")){budCfg=!budCfg;renderBud();}
+  });
+  document.addEventListener("change",function(e){
+    var c=e.target.closest&&e.target.closest("[data-budck]");if(!c)return;
+    var id=c.getAttribute("data-budck"),ex=budOk().filter(function(x){return x!==id;});
+    if(!c.checked)ex.push(id);bud=ex;put(BKEY);renderBud();
+  });
   function renderView(){
     var ex=(sel<0&&sub==="exp"),C=null,X=expItems();
     var jd=(sel===0&&sub==="jcd"),cd=(sel>=0&&sub==="card");
