@@ -976,7 +976,7 @@
     var f=e.target.form;if(!f||f.id!=="xsf"||e.target.name!=="hd")return;
     var L=f.elements.label,old=L.getAttribute("data-auto")||L.defaultValue;
     if(L.value===old){L.value=xsName(sel,e.target.value);L.setAttribute("data-auto",L.value);}
-    var br=f.querySelector("[data-budrow]");if(br)br.hidden=!budHd(e.target.value);
+    var br=f.querySelector("[data-budrow]");if(br){br.hidden=!(budHd(e.target.value)||budOpt(e.target.value));f.elements.bud.checked=budHd(e.target.value);}
   });
   document.addEventListener("submit",function(e){
     var f=e.target;
@@ -992,7 +992,7 @@
       if(HDS.indexOf(hd)<0||sel<0)return;
       var id=newId("x");
       xs=xsOk().concat([{id:id,p:sel,hd:hd,label:lb.slice(0,40)}]);put(XKEY);
-      if(budHd(hd)&&f.elements.bud&&!f.elements.bud.checked){bud=budOk().concat([id]);put(BKEY);}
+      if(f.elements.bud){var bk=f.elements.bud.checked;if(budHd(hd)&&!bk){bud=budOk().concat([id]);put(BKEY);}else if(budOpt(hd)&&bk){bud=budOk().concat(["+"+id]);put(BKEY);}}
       rebuildAll();
       sub=id;xpMode="";xpMsg="";render();return;
     }
@@ -2667,17 +2667,27 @@
     bcReset();bcSave(ix<0?"항목을 추가했습니다.":"항목을 저장했습니다.");
   });
   /* 사업비 구성 및 집행현황(각 사업 사업 현황): 관리탭 합계 */
-  var BUDG=[["용역비",["용역관리"],"var(--accent2)"],["공사비",["조성공사","공사관리"],"var(--accent)"],["관급자재",["관급자재"],"var(--ci-g)"]];
-  function budHd(hd){return BUDG.some(function(g){return g[1].indexOf(hd)>=0;});}
-  function budSets(p){return setsOf(p).filter(function(S){return budHd(S.hd);});}
+  /* 4번째 값 1 = 기본 제외(체크해야 포함): 설계변경·사업비 산출은 다른 탭과 금액이 겹칠 수 있음 */
+  var BUDG=[["용역비",["용역관리"],"var(--accent2)"],["공사비",["조성공사","공사관리"],"var(--accent)"],["관급자재",["관급자재"],"var(--ci-g)"],
+    ["설계변경",["설계변경"],"#e8590c",1],["사업비 산출",["사업비"],"#868e96",1]];
+  function budHd(hd){return BUDG.some(function(g){return !g[3]&&g[1].indexOf(hd)>=0;});}
+  function budOpt(hd){return BUDG.some(function(g){return g[3]&&g[1].indexOf(hd)>=0;});}
+  function budSets(p){return setsOf(p).filter(function(S){return budHd(S.hd)||budOpt(S.hd);});}
+  /* 저장값: "id"=기본 포함 탭을 뺌, "+id"=기본 제외 탭을 넣음 */
+  function budOn(S){var ex=budOk();return budOpt(S.hd)?ex.indexOf("+"+S.id)>=0:ex.indexOf(S.id)<0;}
+  function budAmt(S){var r={cnt:0,a:0,x:0};
+    if(S.hd==="설계변경"){(S.data||[]).forEach(function(c){if(!c||!c.n)return;r.cnt++;var f=dcFinal(c),V=Array.isArray(c.cv)?c.cv:[],m=0;
+      for(var k=V.length-1;k>=0;k--){if(V[k]&&V[k].ma!=null&&V[k].ma!==""&&isFinite(+V[k].ma)){m=+V[k].ma;break;}}r.a+=(f?f.a:0)+m;});return r;}
+    if(S.hd==="사업비"){var it=(S.data||[]).filter(function(o){return o&&o.m!==1;}),tt=it.filter(function(o){return o.t;});
+      (tt.length?tt:it).forEach(function(o){r.a+=+o.a||0;});r.cnt=it.filter(function(o){return !o.t;}).length;return r;}
+    (S.data||[]).forEach(function(c){if(!c||!c.n)return;r.cnt++;r.a+=(+c.a||0)+(+c.fee||0);r.x+=gv(c);});return r;}
   /* 구분마다 연결된 탭을 각각 한 줄로(합치지 않음) */
   function budRows(p){
     var ex=budOk();
     return BUDG.map(function(g){
       var G={n:g[0],col:g[2],t:[],cnt:0,a:0,x:0};
-      setsOf(p).forEach(function(S){if(g[1].indexOf(S.hd)<0||ex.indexOf(S.id)>=0)return;
-        var r={S:S,cnt:0,a:0,x:0};
-        (S.data||[]).forEach(function(c){if(!c||!c.n)return;r.cnt++;r.a+=(+c.a||0)+(+c.fee||0);r.x+=gv(c);});
+      setsOf(p).forEach(function(S){if(g[1].indexOf(S.hd)<0||!budOn(S))return;
+        var r=budAmt(S);r.S=S;
         G.t.push(r);G.cnt+=r.cnt;G.a+=r.a;G.x+=r.x;});
       return G;});
   }
@@ -2690,10 +2700,10 @@
       return '<td class="num">'+r.cnt+'</td><td class="num">'+amt(r.a)+'</td><td class="num">'+pct(r.a,A)+'%</td><td class="num">'+amt(r.x)+'</td>'+
         '<td><div class="bud-q"><div class="bar"><i style="width:'+Math.min(100,q)+'%'+(col?';--pc:'+col:'')+'"></i></div><span>'+q+'%</span></div></td><td class="num'+(r.a-r.x<0?' neg':'')+'">'+amt(r.a-r.x)+'</td>';}
     var ref="";(story[sel]&&story[sel].k||[]).forEach(function(k){if(!ref&&/사업비/.test(k[0]))ref=k[1];});
-    var all=budSets(sel),ex=budOk(),off=all.filter(function(S){return ex.indexOf(S.id)>=0;});
+    var all=budSets(sel),off=all.filter(function(S){return !budOn(S)&&!budOpt(S.hd);});
     var h='<div class="bud-top"><h2>사업비 구성 및 집행현황</h2><button class="cbtn" type="button" data-budcfg="1" aria-expanded="'+budCfg+'">'+(budCfg?"연결 선택 닫기":"연결할 관리탭 선택")+'</button></div>';
-    if(budCfg)h+='<div class="bud-cfg"><p>체크한 관리탭만 아래 표와 합계에 들어갑니다. 바꾸면 바로 저장됩니다.</p>'+
-      (all.length?all.map(function(S){return '<label><input type="checkbox" data-budck="'+esc(S.id)+'"'+(ex.indexOf(S.id)<0?" checked":"")+'> '+esc(S.label)+' <small>('+esc(S.hd)+')</small></label>';}).join(""):'<p class="sub">연결할 수 있는 관리탭이 없습니다.</p>')+'</div>';
+    if(budCfg)h+='<div class="bud-cfg"><p>체크한 관리탭만 아래 표와 합계에 들어갑니다. 바꾸면 바로 저장됩니다. 설계변경(최종 차수 공사+자재 금액)·사업비 산출(계획 금액) 탭은 공사관리·관급자재와 금액이 겹칠 수 있어 기본으로 빠져 있고, 집행금액은 0으로 셉니다.</p>'+
+      (all.length?all.map(function(S){return '<label><input type="checkbox" data-budck="'+esc(S.id)+'"'+(budOn(S)?" checked":"")+'> '+esc(S.label)+' <small>('+esc(S.hd==="사업비"?"사업비 산출":S.hd)+(budOpt(S.hd)?", 기본 제외":"")+')</small></label>';}).join(""):'<p class="sub">연결할 수 있는 관리탭이 없습니다.</p>')+'</div>';
     h+='<div class="svc-kpis">'+
       '<div><b title="'+won(A)+'원">'+eok(A)+'</b><span>총사업비 (관리탭 계약금액 합계, '+N+'건)</span></div>'+
       '<div><b title="'+won(X)+'원">'+eok(X)+'</b><span>집행금액 (총 지급액)</span></div>'+
@@ -2718,8 +2728,9 @@
   });
   document.addEventListener("change",function(e){
     var c=e.target.closest&&e.target.closest("[data-budck]");if(!c)return;
-    var id=c.getAttribute("data-budck"),ex=budOk().filter(function(x){return x!==id;});
-    if(!c.checked)ex.push(id);bud=ex;budNew=c.checked?id:"";put(BKEY);renderBud();budNew="";
+    var id=c.getAttribute("data-budck"),S=SETS.filter(function(x){return x.id===id;})[0];if(!S)return;
+    var opt=budOpt(S.hd),key=opt?"+"+id:id,ex=budOk().filter(function(x){return x!==key;});
+    if(opt?c.checked:!c.checked)ex.push(key);bud=ex;budNew=c.checked?id:"";put(BKEY);renderBud();budNew="";
   });
   function renderView(){
     var ex=(sel<0&&sub==="exp"),C=null,X=expItems();
