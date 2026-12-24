@@ -937,3 +937,10 @@ button.pm-st.on{outline:2px solid var(--accent);outline-offset:1px;font-weight:7
 .pm-f .pm-mm{grid-column:1/-1;display:grid;gap:3px;font-size:15px}.pm-f .pm-mm>span{color:var(--sub)}
 .cf .rt{grid-column:1/-1}
 .stmemo .rt{margin:6px 0}
+/* 설계변경 변경계약 현황 바로 수정 (2026-12) */
+.dct td.dc-ed[data-dccell]{cursor:pointer}
+.dct td.dc-ed[data-dccell]:hover{background:color-mix(in srgb,var(--accent2) 10%,transparent);outline:1px dashed var(--accent2);outline-offset:-2px}
+.dct .dc-ph{color:var(--sub)}
+.dct td .dc-m{white-space:normal}
+.dct .dc-eb{font-size:15px;padding:3px 8px;white-space:nowrap}
+.dcf .dc-rtl{display:grid;gap:3px;grid-column:1/-1}.dcf .dc-rtl>span{color:var(--sub)}

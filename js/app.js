@@ -2436,8 +2436,8 @@
     /* 변경계약 현황 표 */
     var cols=Math.max(n+1,DCAUTO+1),ext=dcDays(v0.e,vl.e);
     var cell=function(k,f){var v=V[k];return v?f(v,k):"";};
-    var row=function(lab,f,note,two){var r='<tr>'+(two||'<th colspan="2" scope="row">'+lab+'</th>');for(var k=0;k<cols;k++)r+='<td class="'+(k===dcRev?"on":"")+(k>=n?" na":"")+'">'+cell(k,f)+'</td>';return r+'<td class="dc-note">'+(note||"")+'</td></tr>';};
-    h+='<h3 class="dc-h">변경계약 현황</h3><p class="legend">차수(최초·제n회)를 누르면 그 차수의 내용과 설계변경 사유서가 아래에 나타납니다. 금액 단위는 천원, 비고는 최초 대비 변동입니다.</p>'+
+    var row=function(lab,f,note,two,fd){var r='<tr>'+(two||'<th colspan="2" scope="row">'+lab+'</th>');for(var k=0;k<cols;k++)r+='<td class="'+(k===dcRev?"on":"")+(k>=n?" na":" dc-ed")+'"'+(k<n&&fd?' data-dccell="'+k+':'+fd+'" title="눌러서 '+dcName(k)+' 내용 수정"':'')+'>'+cell(k,f)+'</td>';return r+'<td class="dc-note">'+(note||"")+'</td></tr>';};
+    h+='<h3 class="dc-h">변경계약 현황</h3><p class="legend">차수(최초·제n회)를 누르면 그 차수의 내용과 설계변경 사유서가 아래에 나타납니다. 표의 칸이나 ‘✎ 수정’을 누르면 그 차수의 금액·공사기간·주요내용·변경일을 바로 고칠 수 있습니다(주요내용은 굵게·색 등 글자 서식 가능). 금액 단위는 천원, 비고는 최초 대비 변동입니다.</p>'+
       '<div class="svc-wrap"><table class="svc-table dct"><thead><tr><th colspan="2">구분</th>';
     for(var k=0;k<cols;k++){
       if(k<n)h+='<th><button type="button" class="dc-rv" data-dcrev="'+k+'" aria-pressed="'+(k===dcRev)+'">'+dcName(k)+'</button></th>';
@@ -2445,11 +2445,12 @@
       else h+='<th class="na">'+dcName(k)+'</th>';
     }
     h+='<th>비고</th></tr></thead><tbody>'+
-      row("",function(v){return esc(dcK(v.ca));},esc(dcDiff(dcNum(v0.ca),dcNum(vl.ca))),'<th rowspan="2" scope="rowgroup">금액<br>(천원)</th><th scope="row">공사</th>')+
-      row("",function(v,k){return esc(dcK(v.ma))+(k===n-1&&dcMatSum(cur.p,c)!=null?'<small class="per">관급자재 합산</small>':'');},esc(dcDiff(dcNum(v0.ma),dcNum(vl.ma))),'<th scope="row">자재</th>')+
-      row("공사기간",function(v,k){var t=dcPer(v),pd=k>0?dcDays(V[k-1].e,v.e):null;return esc(t)+(pd?'<small class="per">'+(pd>0?"+":"")+pd+'일</small>':'');},ext?esc((ext>0?"연장 ":"단축 ")+Math.abs(ext)+"일"):"")+
-      row("주요내용",function(v){return '<span class="dc-m">'+esc(v.m||"")+'</span>';},"")+
-      row("변경일",function(v){return esc(v.d?dots(v.d):"");},"")+
+      row("",function(v){return esc(dcK(v.ca));},esc(dcDiff(dcNum(v0.ca),dcNum(vl.ca))),'<th rowspan="2" scope="rowgroup">금액<br>(천원)</th><th scope="row">공사</th>',"ca")+
+      row("",function(v,k){return esc(dcK(v.ma))+(k===n-1&&dcMatSum(cur.p,c)!=null?'<small class="per">관급자재 합산</small>':'');},esc(dcDiff(dcNum(v0.ma),dcNum(vl.ma))),'<th scope="row">자재</th>',"ma")+
+      row("공사기간",function(v,k){var t=dcPer(v),pd=k>0?dcDays(V[k-1].e,v.e):null;return esc(t)+(pd?'<small class="per">'+(pd>0?"+":"")+pd+'일</small>':'');},ext?esc((ext>0?"연장 ":"단축 ")+Math.abs(ext)+"일"):"","","s")+
+      row("주요내용",function(v){return '<span class="dc-m">'+(v.m?rtShow(v.m):'<span class="dc-ph">＋ 주요내용 입력</span>')+'</span>';},"","","m")+
+      row("변경일",function(v){return esc(v.d?dots(v.d):"");},"","","d")+
+      row("수정",function(v,k){return '<button type="button" class="cbtn dc-eb" data-dccell="'+k+':m"'+(dcMode==="vedit"&&k===dcRev?' aria-pressed="true"':'')+'>✎ 수정</button>';},"")+
       '</tbody></table></div>';
     if(dcMode==="vnew")h+=dcVForm(null,n);
     if(dcRev>=0&&dcRev<n)h+=dcRevPanel(c,V,dcRev);
@@ -2466,7 +2467,7 @@
       (!nw?(function(){var L=SETS.filter(function(S){return S.p===cur.p&&S.hd==="관급자재";}),on=dcMatSets(cur.p,c).map(function(S){return S.id;});
         return L.length?'<div class="dc-mk w2"><span>자재 금액에 합산할 관급자재 탭</span>'+L.map(function(S){return '<label class="cc"><input type="checkbox" name="mk" value="'+esc(S.id)+'"'+(on.indexOf(S.id)>=0?" checked":"")+'> '+esc(S.label)+'</label>';}).join("")+'</div>':'';})():'')+
       (nw?'<label><span>계약일</span><input type="date" name="d"></label><label><span>공사 금액(천원)</span><input type="number" step="any" name="ca"></label><label><span>자재 금액(천원)</span><input type="number" step="any" name="ma"></label>'+
-        '<label><span>공사 시작일</span><input type="date" name="s"></label><label><span>공사 종료일</span><input type="date" name="e"></label><label class="w2"><span>주요내용</span><textarea name="m" rows="2" maxlength="500"></textarea></label>':'')+
+        '<label><span>공사 시작일</span><input type="date" name="s"></label><label><span>공사 종료일</span><input type="date" name="e"></label><div class="w2 dc-rtl"><span>주요내용</span>'+rtBox("m","",{rows:2,label:"주요내용"})+'</div>':'')+
       '</fieldset><div class="btns"><button class="add" type="submit">'+(nw?"계약 추가":"저장")+'</button><button class="cbtn" type="button" data-dcx="1">취소</button></div></form>';
   }
   function dcVForm(v,k){
@@ -2478,7 +2479,7 @@
       (function(){var cc=svc[dcC],last=cc&&k>=dcCv(cc).length-1,t=last&&cc?dcMatSum(cur.p,cc):null;
         return '<label><span>자재 금액(천원)'+(t!=null?' · 관급자재 합산':'')+'</span><input type="number" step="any" name="ma" value="'+esc(dcIn(t!=null?t:v.ma))+'"'+(t!=null?' readonly title="관급자재 탭 합계금액이 자동으로 들어갑니다"':'')+'></label>';})()+
       '<label><span>공사 시작일</span><input type="date" name="s" value="'+esc(v.s||"")+'"></label><label><span>공사 종료일</span><input type="date" name="e" value="'+esc(v.e||"")+'"></label>'+
-      '<label class="w2"><span>주요내용</span><textarea name="m" rows="2" maxlength="500">'+esc(v.m||"")+'</textarea></label>'+
+      '<div class="w2 dc-rtl"><span>주요내용</span>'+rtBox("m",v.m||"",{rows:3,label:"주요내용"})+'</div>'+
       '</fieldset>'+(nw?'<p class="legend xs0">금액·기간은 앞 차수 값을 미리 넣었습니다. 바뀐 값으로 고쳐 주세요.</p>':'')+
       '<div class="btns"><button class="add" type="submit">'+(nw?"변경계약 추가":"저장")+'</button><button class="cbtn" type="button" data-dcx="1">취소</button></div></form>';
   }
@@ -2491,23 +2492,24 @@
     var rs=v.rs||(v.rs=[]),S=dcRsSum(rs);
     h+='<h3 class="dc-h">설계변경 사유서</h3><p class="dc-unit">(단위 : 천원)</p><div class="svc-wrap"><table class="svc-table dcr"><thead><tr><th>연번</th><th>구분</th><th>변경사유</th><th>당초</th><th class="chg">변경</th><th>증·<span class="chg">감(△)</span></th><th>비고<br>(설계변경근거)</th><th>관리</th></tr></thead><tbody>'+
       (rs.length?rs.map(function(r,i){var inc=dcInc(r);
-        return '<tr'+(i===dcRe?' class="on"':'')+'><td>'+(i+1)+'</td><td>'+esc(r.g||"")+'</td><td class="l">'+esc(r.r||"")+'</td><td>'+esc(dcK(r.a0))+'</td><td>'+esc(dcK(r.a1))+'</td><td class="'+(inc<0?"over":"")+'">'+esc(inc==null?"":dcK(inc))+'</td><td class="l">'+esc(r.bg||"")+'</td>'+
+        return '<tr'+(i===dcRe?' class="on"':'')+'><td>'+(i+1)+'</td><td>'+esc(r.g||"")+'</td><td class="l">'+rtShow(r.r||"")+'</td><td>'+esc(dcK(r.a0))+'</td><td>'+esc(dcK(r.a1))+'</td><td class="'+(inc<0?"over":"")+'">'+esc(inc==null?"":dcK(inc))+'</td><td class="l">'+rtShow(r.bg||"")+'</td>'+
           '<td class="act">'+(dcDel==="r:"+i?'<button class="warn" type="button" data-dcdelok="1">삭제</button><button class="cbtn" type="button" data-dcdelno="1">취소</button>':'<button class="cbtn" type="button" data-dcre="'+i+'">수정</button><button class="cbtn" type="button" data-dcdel="r:'+i+'">삭제</button>')+'</td></tr>';
       }).join("")+'<tr class="tot"><td colspan="3">합계</td><td>'+(S.n0?esc(dcK(S.a0)):"")+'</td><td>'+(S.n1?esc(dcK(S.a1)):"")+'</td><td class="'+(S.a1-S.a0<0?"over":"")+'">'+(S.n0||S.n1?esc(dcK(S.a1-S.a0)):"")+'</td><td colspan="2"></td></tr>'
       :'<tr><td colspan="8" class="empty">아직 사유가 없습니다. 아래에서 추가하세요.</td></tr>')+'</tbody></table></div>';
     var r=dcRe>=0?rs[dcRe]:{g:"",r:"",a0:null,a1:null,bg:""};
     h+='<form class="rnf dcf" id="dcrf"><fieldset><legend>'+(dcRe>=0?"사유 "+(dcRe+1)+" 수정":"사유 추가")+'</legend>'+
       '<label><span>구분</span><input name="g" maxlength="60" value="'+esc(r.g||"")+'" placeholder="예: 토공"></label>'+
-      '<label class="w2"><span>변경사유</span><textarea name="r" rows="2" maxlength="800" required>'+esc(r.r||"")+'</textarea></label>'+
+      '<div class="w2 dc-rtl"><span>변경사유</span>'+rtBox("r",r.r||"",{rows:2,label:"변경사유"})+'</div>'+
       '<label><span>당초(천원)</span><input type="number" step="any" name="a0" value="'+esc(dcIn(r.a0))+'"></label>'+
       '<label><span>변경(천원)</span><input type="number" step="any" name="a1" value="'+esc(dcIn(r.a1))+'"></label>'+
-      '<label class="w2"><span>비고(설계변경근거)</span><input name="bg" maxlength="200" value="'+esc(r.bg||"")+'"></label>'+
+      '<div class="w2 dc-rtl"><span>비고(설계변경근거)</span>'+rtBox("bg",r.bg||"",{rows:1,label:"비고(설계변경근거)"})+'</div>'+
       '</fieldset><p class="legend xs0">증·감은 변경−당초로 자동 계산합니다(감소는 △).</p><div class="btns"><button class="add" type="submit">'+(dcRe>=0?"수정 저장":"사유 추가")+'</button>'+(dcRe>=0?'<button class="cbtn" type="button" data-dcx="1">취소</button>':'')+'</div></form>';
     return h+'</section>';
   }
+  function dcRt(v,n){v=String(v||"");return rtIs(v)?rtClean(v.slice(0,n*6)):v.slice(0,n);}
   function dcSave(m){ssave();if(m!=null)dcMsg=m;renderSvc();}
   document.addEventListener("click",function(e){
-    var t=e.target.closest&&e.target.closest("[data-dcpick],[data-dcnew],[data-dcedit],[data-dcdel],[data-dcdelok],[data-dcdelno],[data-dcrev],[data-dcvnew],[data-dcvedit],[data-dcre],[data-dcx]");
+    var t=e.target.closest&&e.target.closest("[data-dcpick],[data-dcnew],[data-dcedit],[data-dcdel],[data-dcdelok],[data-dcdelno],[data-dcrev],[data-dcvnew],[data-dcvedit],[data-dcre],[data-dcx],[data-dccell]");
     if(!t||!cur||cur.hd!=="설계변경")return;
     var A=function(n){return t.getAttribute(n);},c=svc[dcC];
     if(t.hasAttribute("data-dcpick")){dcC=+A("data-dcpick");dcRev=-1;dcReset();}
@@ -2515,6 +2517,8 @@
     else if(t.hasAttribute("data-dcedit")){dcReset();dcMode="cedit";}
     else if(t.hasAttribute("data-dcvnew")){dcReset();dcMode="vnew";dcRev=-1;}
     else if(t.hasAttribute("data-dcvedit")){dcReset();dcMode="vedit";}
+    else if(t.hasAttribute("data-dccell")){var cp=A("data-dccell").split(":"),ck=+cp[0];if(dcMode==="vedit"&&dcRev===ck&&e.target.closest(".dc-eb")){dcReset();dcRev=ck;renderSvc();return;}dcReset();dcRev=ck;dcMode="vedit";renderSvc();
+      var vf=document.getElementById("dcvf");if(vf){vf.scrollIntoView({block:"nearest"});var fe=cp[1]==="m"?vf.querySelector(".rt-ed"):vf.querySelector('[name="'+cp[1]+'"]');if(fe){fe.focus();if(fe.classList.contains("rt-ed")){var rg=document.createRange();rg.selectNodeContents(fe);rg.collapse(false);var sl=getSelection();sl.removeAllRanges();sl.addRange(rg);}}}return;}
     else if(t.hasAttribute("data-dcrev")){var k=+A("data-dcrev");dcReset();dcRev=k===dcRev?-1:k;}
     else if(t.hasAttribute("data-dcre")){dcMode="";dcDel="";dcRe=+A("data-dcre");}
     else if(t.hasAttribute("data-dcx")){dcReset();}
@@ -2541,19 +2545,19 @@
           if(!same||Array.isArray(c.ln))c.ln=pk.map(function(w){return {s:w.S.id,n:w.c.n};});}
         if(f.querySelector('input[name="mk"]'))c.mk=Array.prototype.filter.call(f.querySelectorAll('input[name="mk"]'),function(x){return x.checked;}).map(function(x){return x.value;});
         dcReset();dcSave("계약 정보를 저장했습니다.");return;}
-      svc.push({n:q("n").slice(0,120),b:q("b").slice(0,120),cv:[{id:newId("v"),d:q("d"),ca:dcWon(q("ca")),ma:dcWon(q("ma")),s:q("s"),e:q("e"),m:q("m").slice(0,500),rs:[]}]});
+      svc.push({n:q("n").slice(0,120),b:q("b").slice(0,120),cv:[{id:newId("v"),d:q("d"),ca:dcWon(q("ca")),ma:dcWon(q("ma")),s:q("s"),e:q("e"),m:dcRt(q("m"),500),rs:[]}]});
       dcC=svc.length-1;dcRev=-1;dcReset();dcSave("계약을 추가했습니다. 변경계약은 표의 '제1회 +'로 추가하세요.");return;
     }
     if(!c)return;var V=dcCv(c);
     if(f.id==="dcvf"){
       if(q("s")&&q("e")&&q("e")<q("s")){dcMsg="공사 종료일이 시작일보다 앞섭니다.";renderSvc();return;}
-      var o={d:q("d"),ca:dcWon(q("ca")),ma:dcWon(q("ma")),s:q("s"),e:q("e"),m:q("m").slice(0,500)};
+      var o={d:q("d"),ca:dcWon(q("ca")),ma:dcWon(q("ma")),s:q("s"),e:q("e"),m:dcRt(q("m"),500)};
       if(dcMode==="vedit"&&dcRev>=0&&V[dcRev]){Object.assign(V[dcRev],o);dcReset();dcSave(dcName(dcRev)+" 내용을 저장했습니다.");return;}
       o.id=newId("v");o.rs=[];V.push(o);dcRev=V.length-1;dcReset();dcSave(dcName(dcRev)+" 변경계약을 추가했습니다. 아래 설계변경 사유서에 사유를 넣으세요.");return;
     }
     if(f.id==="dcrf"&&dcRev>0&&V[dcRev]){
-      var R=V[dcRev].rs||(V[dcRev].rs=[]),r={g:q("g").slice(0,60),r:q("r").slice(0,800),a0:dcWon(q("a0")),a1:dcWon(q("a1")),bg:q("bg").slice(0,200)};
-      if(!r.r)return;
+      var R=V[dcRev].rs||(V[dcRev].rs=[]),r={g:q("g").slice(0,60),r:dcRt(q("r"),800),a0:dcWon(q("a0")),a1:dcWon(q("a1")),bg:dcRt(q("bg"),200)};
+      if(!r.r){dcMsg="변경사유를 입력해 주세요.";renderSvc();return;}
       if(dcRe>=0&&R[dcRe]){Object.assign(R[dcRe],r);dcReset();dcSave("사유를 수정했습니다.");}
       else{r.id=newId("r");R.push(r);dcReset();dcSave("사유를 추가했습니다.");var x=document.querySelector("#dcrf [name=g]");if(x)x.focus();}
     }
