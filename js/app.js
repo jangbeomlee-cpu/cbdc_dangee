@@ -2437,7 +2437,7 @@
     var cols=Math.max(n+1,DCAUTO+1),ext=dcDays(v0.e,vl.e);
     var cell=function(k,f){var v=V[k];return v?f(v,k):"";};
     var row=function(lab,f,note,two,fd){var r='<tr>'+(two||'<th colspan="2" scope="row">'+lab+'</th>');for(var k=0;k<cols;k++)r+='<td class="'+(k===dcRev?"on":"")+(k>=n?" na":" dc-ed")+'"'+(k<n&&fd?' data-dccell="'+k+':'+fd+'" title="눌러서 '+dcName(k)+' 내용 수정"':'')+'>'+cell(k,f)+'</td>';return r+'<td class="dc-note">'+(note||"")+'</td></tr>';};
-    h+='<h3 class="dc-h">변경계약 현황</h3><p class="legend">차수(최초·제n회)를 누르면 그 차수의 내용과 설계변경 사유서가 아래에 나타납니다. 표의 칸이나 ‘✎ 수정’을 누르면 그 차수의 금액·공사기간·주요내용·변경일을 바로 고칠 수 있습니다(주요내용은 굵게·색 등 글자 서식 가능). 금액 단위는 천원, 비고는 최초 대비 변동입니다.</p>'+
+    h+='<h3 class="dc-h">변경계약 현황</h3><p class="legend">차수(최초·제n회)를 누르면 그 차수의 내용과 설계변경 사유서가 아래에 나타납니다. 표의 칸을 누르면 그 차수의 금액·공사기간·주요내용·변경일을 바로 고칠 수 있습니다(주요내용은 굵게·색 등 글자 서식 가능). 금액 단위는 천원, 비고는 최초 대비 변동입니다.</p>'+
       '<div class="svc-wrap"><table class="svc-table dct"><thead><tr><th colspan="2">구분</th>';
     for(var k=0;k<cols;k++){
       if(k<n)h+='<th><button type="button" class="dc-rv" data-dcrev="'+k+'" aria-pressed="'+(k===dcRev)+'">'+dcName(k)+'</button></th>';
@@ -2450,7 +2450,6 @@
       row("공사기간",function(v,k){var t=dcPer(v),pd=k>0?dcDays(V[k-1].e,v.e):null;return esc(t)+(pd?'<small class="per">'+(pd>0?"+":"")+pd+'일</small>':'');},ext?esc((ext>0?"연장 ":"단축 ")+Math.abs(ext)+"일"):"","","s")+
       row("주요내용",function(v){return '<span class="dc-m">'+(v.m?rtShow(v.m):'<span class="dc-ph">＋ 주요내용 입력</span>')+'</span>';},"","","m")+
       row("변경일",function(v){return esc(v.d?dots(v.d):"");},"","","d")+
-      row("수정",function(v,k){return '<button type="button" class="cbtn dc-eb" data-dccell="'+k+':m"'+(dcMode==="vedit"&&k===dcRev?' aria-pressed="true"':'')+'>✎ 수정</button>';},"")+
       '</tbody></table></div>';
     if(dcMode==="vnew")h+=dcVForm(null,n);
     if(dcRev>=0&&dcRev<n)h+=dcRevPanel(c,V,dcRev);
@@ -2517,7 +2516,7 @@
     else if(t.hasAttribute("data-dcedit")){dcReset();dcMode="cedit";}
     else if(t.hasAttribute("data-dcvnew")){dcReset();dcMode="vnew";dcRev=-1;}
     else if(t.hasAttribute("data-dcvedit")){dcReset();dcMode="vedit";}
-    else if(t.hasAttribute("data-dccell")){var cp=A("data-dccell").split(":"),ck=+cp[0];if(dcMode==="vedit"&&dcRev===ck&&e.target.closest(".dc-eb")){dcReset();dcRev=ck;renderSvc();return;}dcReset();dcRev=ck;dcMode="vedit";renderSvc();
+    else if(t.hasAttribute("data-dccell")){var cp=A("data-dccell").split(":"),ck=+cp[0];dcReset();dcRev=ck;dcMode="vedit";renderSvc();
       var vf=document.getElementById("dcvf");if(vf){vf.scrollIntoView({block:"nearest"});var fe=cp[1]==="m"?vf.querySelector(".rt-ed"):vf.querySelector('[name="'+cp[1]+'"]');if(fe){fe.focus();if(fe.classList.contains("rt-ed")){var rg=document.createRange();rg.selectNodeContents(fe);rg.collapse(false);var sl=getSelection();sl.removeAllRanges();sl.addRange(rg);}}}return;}
     else if(t.hasAttribute("data-dcrev")){var k=+A("data-dcrev");dcReset();dcRev=k===dcRev?-1:k;}
     else if(t.hasAttribute("data-dcre")){dcMode="";dcDel="";dcRe=+A("data-dcre");}
