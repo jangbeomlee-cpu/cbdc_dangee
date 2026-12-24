@@ -3038,22 +3038,42 @@
     var el=document.getElementById("tc-bud");if(!el)return;
     function pct(a,b){return b>0?Math.round(a/b*1000)/10:0;}
     function amt(n){return '<span title="'+won(n)+'원">'+eok(n)+'</span>';}
+    function big(n){var t=eok(n),m=t.match(/^(-?[\d,.]+)(.*)$/);return '<span title="'+won(n)+'원">'+(m?m[1]+'<small>'+m[2]+'</small>':t)+'</span>';}
+    function ring(v,sz,col){var r=(sz-12)/2,c=2*Math.PI*r,f=Math.max(0,Math.min(100,v))/100*c;
+      return '<svg class="ba-ring" width="'+sz+'" height="'+sz+'" viewBox="0 0 '+sz+' '+sz+'" aria-hidden="true"><circle cx="'+sz/2+'" cy="'+sz/2+'" r="'+r+'" class="tr"/>'+
+        (f>0?'<circle cx="'+sz/2+'" cy="'+sz/2+'" r="'+r+'" class="fg" style="stroke-dasharray:'+f.toFixed(1)+' '+c.toFixed(1)+(col?';stroke:'+col:'')+'"/>':'')+'</svg>';}
+    function mix(R,A,cls){return '<div class="'+cls+'">'+(A>0?R.filter(function(g){return g.a>0;}).map(function(g){return '<i style="flex:'+g.a+';background:'+g.col+'" title="'+esc(g.n)+' '+eok(g.a)+' ('+pct(g.a,A)+'%)"></i>';}).join(""):'<i class="none"></i>')+'</div>';}
     function q(x,a,col){var v=pct(x,a);return '<td><div class="bud-q"><div class="bar"><i style="width:'+Math.min(100,v)+'%'+(col?';--pc:'+col:'')+'"></i></div><span>'+v+'%</span></div></td>';}
     var P=order().map(function(p){var R=budRows(p),A=0,X=0,N=0;R.forEach(function(G){A+=G.a;X+=G.x;N+=G.cnt;});return {p:p,R:R,a:A,x:X,n:N};});
     var gi=BUDG.map(function(g,k){return k;}).filter(function(k){return P.some(function(o){return o.R[k].t.length;});});
     var T={a:0,x:0,n:0,g:BUDG.map(function(){return 0;})};P.forEach(function(o){T.a+=o.a;T.x+=o.x;T.n+=o.n;o.R.forEach(function(G,k){T.g[k]+=G.a;});});
-    var h='<div class="tc-head"><h2>사업비 구성 및 집행현황 (전 사업)</h2><span class="tc-sub">'+P.length+'개 사업 · 관리탭 계약 '+T.n+'건</span>'+
-      '<button class="cbtn ba-x" type="button" data-budallx="1" aria-expanded="'+budAllX+'">'+(budAllX?"관리탭별 접기":"관리탭별로 펼치기")+'</button></div>';
-    h+='<div class="svc-kpis"><div><b title="'+won(T.a)+'원">'+eok(T.a)+'</b><span>총사업비 합계 (계약금액)</span></div><div><b title="'+won(T.x)+'원">'+eok(T.x)+'</b><span>집행금액 (총 지급액)</span></div>'+
-      '<div><b>'+pct(T.x,T.a)+'%</b><span>집행률</span></div><div><b title="'+won(T.a-T.x)+'원"'+(T.a-T.x<0?' class="neg"':'')+'>'+eok(T.a-T.x)+'</b><span>잔액</span></div></div>';
-    /* 사업별 총사업비 비중 막대 */
-    h+='<div class="bud-mix" role="img" aria-label="사업별 사업비 비중">'+(T.a>0?P.filter(function(o){return o.a>0;}).map(function(o){return '<i style="width:'+pct(o.a,T.a)+'%;background:var(--c'+projects[o.p].c+')" title="'+esc(projects[o.p].n)+' '+pct(o.a,T.a)+'%"></i>';}).join(""):'<i class="none"></i>')+'</div>'+
-      '<ul class="bud-leg">'+P.map(function(o){return '<li><i style="background:var(--c'+projects[o.p].c+')"></i>'+esc(projects[o.p].n)+' '+pct(o.a,T.a)+'%</li>';}).join("")+'</ul>';
-    h+='<div class="svc-wrap"><table class="bud-t ba-t"><thead><tr><th>사업</th>'+gi.map(function(k){return '<th class="num"><i class="dot" style="background:'+BUDG[k][2]+'"></i>'+BUDG[k][0]+'</th>';}).join("")+
+    var TG=gi.map(function(k){return {n:BUDG[k][0],col:BUDG[k][2],a:T.g[k]};}),rt=pct(T.x,T.a);
+    /* 1) 요약 머리 */
+    var h='<div class="ba">'+
+      '<header class="ba-hero"><div class="ba-h1"><span class="ba-eye">전 사업 · 사업비</span><h2>사업비 구성 및 집행현황</h2>'+
+        '<p>'+P.length+'개 사업 · 관리탭 계약 '+T.n+'건 · '+today.getFullYear()+'.'+String(today.getMonth()+1).padStart(2,"0")+'.'+String(today.getDate()).padStart(2,"0")+' 기준</p></div>'+
+      '<div class="ba-tot"><span>총사업비 (계약금액)</span><b>'+big(T.a)+'</b></div>'+
+      '<div class="ba-rate">'+ring(rt,120)+'<div><b>'+rt+'<small>%</small></b><span>집행률</span></div></div>'+
+      '<dl class="ba-st"><div><dt>집행금액</dt><dd>'+amt(T.x)+'</dd></div><div><dt>잔액</dt><dd'+(T.a-T.x<0?' class="neg"':'')+'>'+amt(T.a-T.x)+'</dd></div></dl></header>';
+    /* 2) 구분별 구성 */
+    h+='<section class="ba-sec"><div class="ba-sh"><h3>구분별 구성</h3><span>계약금액 기준</span></div>'+mix(TG,T.a,"ba-mix")+
+      '<ul class="ba-leg">'+TG.map(function(g){return '<li><i style="background:'+g.col+'"></i><span>'+g.n+'</span><b>'+amt(g.a)+'</b><em>'+pct(g.a,T.a)+'%</em></li>';}).join("")+'</ul></section>';
+    /* 3) 사업별 카드 */
+    h+='<section class="ba-sec"><div class="ba-sh"><h3>사업별 현황</h3><span>카드를 누르면 그 사업 현황으로 이동합니다</span></div><div class="ba-cards">'+
+      P.map(function(o){var pc='var(--c'+projects[o.p].c+')',r=pct(o.x,o.a),R=o.R.filter(function(G){return G.t.length;});
+        return '<button type="button" class="ba-card" data-go="'+o.p+':main" style="--pc:'+pc+'"><span class="ba-cn">'+esc(projects[o.p].n)+'</span>'+
+          (o.n?'<span class="ba-ca">'+big(o.a)+'</span><span class="ba-cs">비중 '+pct(o.a,T.a)+'%<br>계약 '+o.n+'건</span>'+
+            mix(R,o.a,"ba-cm")+
+            '<span class="ba-cr">'+ring(r,78,pc)+'<span><b>'+r+'%</b><small>집행률</small></span></span>'+
+            '<span class="ba-cx"><span><small>집행</small>'+eok(o.x)+'</span><span><small>잔액</small><em'+(o.a-o.x<0?' class="neg"':'')+'>'+eok(o.a-o.x)+'</em></span></span>'
+          :'<span class="ba-ce">관리탭에 입력된 계약이 아직 없습니다</span>')+'</button>';}).join("")+'</div></section>';
+    /* 4) 상세 표 */
+    h+='<section class="ba-sec"><div class="ba-sh"><h3>상세 내역</h3><button class="cbtn ba-x" type="button" data-budallx="1" aria-expanded="'+budAllX+'">'+(budAllX?"관리탭별 접기":"관리탭별로 펼치기")+'</button></div>'+
+      '<div class="svc-wrap ba-tw"><table class="bud-t ba-t"><thead><tr><th>사업</th>'+gi.map(function(k){return '<th class="num"><i class="dot" style="background:'+BUDG[k][2]+'"></i>'+BUDG[k][0]+'</th>';}).join("")+
       '<th class="num">총사업비</th><th class="num">비중</th><th class="num">집행금액</th><th>집행률</th><th class="num">잔액</th></tr></thead><tbody>'+
       P.map(function(o){var pc='var(--c'+projects[o.p].c+')';
-        var r='<tr class="ba-p"><th scope="row"><button class="lnk" type="button" data-go="'+o.p+':main" title="이 사업의 사업 현황으로 이동"><i class="dot" style="background:'+pc+'"></i>'+esc(projects[o.p].n)+'</button></th>'+
-          gi.map(function(k){var G=o.R[k];return '<td class="num">'+(G.t.length?amt(G.a):'<span class="sub">-</span>')+'</td>';}).join("")+
+        var r='<tr class="ba-p" style="--pc:'+pc+'"><th scope="row"><button class="lnk" type="button" data-go="'+o.p+':main" title="이 사업의 사업 현황으로 이동">'+esc(projects[o.p].n)+'</button></th>'+
+          gi.map(function(k){var G=o.R[k];return '<td class="num">'+(G.t.length&&G.a?amt(G.a):'<span class="sub">-</span>')+'</td>';}).join("")+
           '<td class="num"><b>'+amt(o.a)+'</b></td><td class="num">'+pct(o.a,T.a)+'%</td><td class="num">'+amt(o.x)+'</td>'+q(o.x,o.a,pc)+'<td class="num'+(o.a-o.x<0?' neg':'')+'">'+amt(o.a-o.x)+'</td></tr>';
         if(budAllX)o.R.forEach(function(G,k){G.t.forEach(function(t){if(!t.cnt)return;
           r+='<tr class="ba-s"><td><button class="lnk" type="button" data-go="'+o.p+':'+esc(t.S.id)+'">'+esc(t.S.label)+'</button> <small class="sub">'+t.cnt+'건</small></td>'+
@@ -3061,8 +3081,8 @@
             '<td class="num">'+amt(t.a)+'</td><td></td><td class="num">'+amt(t.x)+'</td>'+q(t.x,t.a,G.col)+'<td class="num'+(t.a-t.x<0?' neg':'')+'">'+amt(t.a-t.x)+'</td></tr>';});});
         return r;}).join("")+
       '</tbody><tfoot><tr><th scope="row">합계</th>'+gi.map(function(k){return '<td class="num">'+amt(T.g[k])+'</td>';}).join("")+
-      '<td class="num">'+amt(T.a)+'</td><td class="num">'+(T.a>0?"100%":"0%")+'</td><td class="num">'+amt(T.x)+'</td>'+q(T.x,T.a)+'<td class="num'+(T.a-T.x<0?' neg':'')+'">'+amt(T.a-T.x)+'</td></tr></tfoot></table></div>';
-    h+='<p class="tc-note">각 사업의 사업 현황에 있는 ‘사업비 구성 및 집행현황’을 모두 모은 표입니다. 어떤 관리탭을 넣을지는 사업마다 ‘연결할 관리탭 선택’ 설정을 그대로 따릅니다. 관급자재 계약금액은 조달수수료 포함, 집행금액은 각 계약의 총 지급액입니다. 사업 이름을 누르면 그 사업 현황으로, 펼친 관리탭 이름을 누르면 그 관리탭으로 갑니다. 금액에 마우스를 올리면 원 단위가 보입니다.</p>';
+      '<td class="num">'+amt(T.a)+'</td><td class="num">'+(T.a>0?"100%":"0%")+'</td><td class="num">'+amt(T.x)+'</td>'+q(T.x,T.a)+'<td class="num'+(T.a-T.x<0?' neg':'')+'">'+amt(T.a-T.x)+'</td></tr></tfoot></table></div></section>';
+    h+='<p class="tc-note">각 사업 ‘사업비 구성 및 집행현황’을 모은 화면입니다. 넣을 관리탭은 사업마다 ‘연결할 관리탭 선택’ 설정을 따릅니다. 관급자재 계약금액은 조달수수료 포함, 집행금액은 각 계약의 총 지급액입니다. 금액·막대에 마우스를 올리면 자세한 값이 보입니다. 다른 화면으로 옮긴 뒤에는 마우스 뒤로 가기 단추(또는 Alt+←, 화면 왼쪽 아래 ‘← 이전 화면’)로 돌아올 수 있습니다.</p></div>';
     el.innerHTML=h;
   }
   document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-budallx]")){budAllX=!budAllX;renderBudAll();}});
@@ -3258,6 +3278,22 @@
     el.innerHTML=h;
   }
 
+  /* 이전 화면으로(2026-12): 화면(sel·sub)이 바뀔 때마다 앞 화면과 스크롤 위치를 쌓고, 마우스 뒤로 단추·Alt+←·'← 이전 화면'으로 돌아간다 */
+  var navH=[],navCur=null,navBack=false;
+  function navTrack(){var k=sel+"|"+sub;
+    if(navCur&&navCur.k!==k&&!navBack){navH.push({s:navCur.s,u:navCur.u,y:navCur.y,k:navCur.k});if(navH.length>30)navH.shift();}
+    if(!navCur||navCur.k!==k)navCur={s:sel,u:sub,k:k,y:navBack?navCur&&navCur.y||0:0};navBack=false;
+    var b=document.getElementById("navback");
+    if(!b){b=document.createElement("button");b.id="navback";b.type="button";b.setAttribute("data-navback","1");document.body.appendChild(b);}
+    var L=navH[navH.length-1];b.hidden=!L;if(L)b.innerHTML='<span aria-hidden="true">←</span> 이전 화면 <small>'+esc(locLabel(L.s,L.u))+'</small>';
+  }
+  function navGo(){var L=navH.pop();if(!L)return false;navBack=true;sel=L.s;sub=L.u;dcC=0;dcRev=-1;dcReset();spSvc=null;sedit=-1;sdelAsk=-1;msel=-1;dedit=-1;ddelAsk=-1;
+    if(sel>=0&&!projects[sel])sel=-1;render();navCur.y=L.y;var y=L.y;setTimeout(function(){window.scrollTo(0,y);},0);return true;}
+  window.addEventListener("scroll",function(){if(navCur)navCur.y=window.scrollY;},{passive:true});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-navback]")){e.stopPropagation();navGo();}},true);
+  function navMouse(e){if(e.button===3&&navH.length){e.preventDefault();if(e.type==="mouseup")navGo();}}
+  document.addEventListener("mousedown",navMouse);document.addEventListener("mouseup",navMouse);
+  document.addEventListener("keydown",function(e){if(e.altKey&&e.key==="ArrowLeft"&&navH.length&&!busy()){e.preventDefault();navGo();}});
   function render(){
     pendR=false;
     var P=order().map(function(i){return{p:projects[i],i:i};}).filter(function(x){return pick(x.i);});
@@ -3296,7 +3332,7 @@
     }).join("");
     document.getElementById("projects").classList.toggle("memo-open",!!memoOpen);
 
-    renderMs();presenceNow();renderCollab();
+    renderMs();presenceNow();renderCollab();navTrack();
   }
 
   document.addEventListener("click",function(e){
