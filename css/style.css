@@ -884,3 +884,17 @@ em.late{color:var(--warn);font-style:normal;font-weight:700}
 .tools .tc-list{max-height:none;overflow:visible}
 .tools .tc-kpi{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));max-width:900px}
 .tools .tc-kpi b{font-size:22px}
+/* 전체 사업 · 사업 현황 한 화면 정리 (2026-12): 사업 카드 낮게, 뉴스는 주요 일정 바로 아래 */
+@media(min-width:1181px){
+  .dash.all{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start}
+  .dash.all #mg>div:nth-child(1){align-self:stretch}
+  .dash.all #projects{flex:none;grid-auto-rows:auto;gap:10px}
+  .dash.all .proj{justify-content:flex-start;padding:12px 18px 12px 24px}
+  .dash.all .proj .meta{margin:0 0 8px}
+  .dash.all .proj .bar{margin-top:2px}
+  .dash.all .stages{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:10px}
+  .dash.all .stages li{letter-spacing:-.05em;padding:2px 0}
+  .dash.all .cpw{margin-top:6px}
+  .dash.all .cal{align-self:start}
+  .dash.all .ms{max-height:330px}
+}

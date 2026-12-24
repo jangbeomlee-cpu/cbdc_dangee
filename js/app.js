@@ -566,10 +566,18 @@
     if(!r)return L;var pos={};r.o.forEach(function(id,k){if(typeof id==="string"&&pos[id]==null)pos[id]=k;});
     return L.map(function(S,k){return {S:S,k:pos[S.id]!=null?pos[S.id]:r.o.length+k};}).sort(function(a,b){return a.k-b.k;}).map(function(x){return x.S;});
   }
+  /* 전체 사업 하위 탭(사업 현황 뒤) 순서: uord의 {p:-1,o:[...]} */
+  var ALLSUB=["exp","pay","pm","dc","fw"];
+  function allSubs(){
+    var r=(Array.isArray(uord)?uord:[]).filter(function(x){return x&&x.p===-1&&Array.isArray(x.o);})[0];if(!r)return ALLSUB.slice();
+    var o=r.o.filter(function(id,k){return ALLSUB.indexOf(id)>=0&&r.o.indexOf(id)===k;});
+    return o.concat(ALLSUB.filter(function(id){return o.indexOf(id)<0;}));
+  }
+  function subIds(p){return p<0?allSubs():setsOf(p).map(function(S){return S.id;});}
   function moveSub(p,id,to){
-    var L=setsOf(p).map(function(S){return S.id;}),nat=SETS.filter(function(S){return S.p===p;}).map(function(S){return S.id;});
+    var L=subIds(p),nat=p<0?ALLSUB.slice():SETS.filter(function(S){return S.p===p;}).map(function(S){return S.id;});
     var i=L.indexOf(id);if(i<0)return;L.splice(i,1);to=Math.max(0,Math.min(L.length,to));L.splice(to,0,id);
-    uord=(Array.isArray(uord)?uord:[]).filter(function(x){return x&&x.p!==p&&projects[x.p];});
+    uord=(Array.isArray(uord)?uord:[]).filter(function(x){return x&&x.p!==p&&(x.p===-1||projects[x.p]);});
     if(L.join("|")!==nat.join("|"))uord.push({p:p,o:L});
     put(UKEY);render();
   }
@@ -2757,7 +2765,7 @@
     var ex=(sel<0&&sub==="exp"),C=null,X=expItems(),tl=(sel<0&&isTool(sub));
     var jd=(sel===0&&sub==="jcd"),cd=(sel>=0&&sub==="card");
     if(!ex&&!jd&&!cd&&!tl){C=setOf();if(!C||C.p!==sel){C=null;sub="main";}}
-    var tabs=sel<0?[["main","사업 현황",0],["exp","계약 만료 임박 ("+X.soon.length+")",X.soon.length>0]].concat(TTABS.map(function(t){return [t[0],t[1],0];})):
+    var tabs=sel<0?[["main","사업 현황",0]].concat(allSubs().map(function(id){return id==="exp"?["exp","계약 만료 임박 ("+X.soon.length+")",X.soon.length>0,1]:[id,TTABS.filter(function(t){return t[0]===id;})[0][1],0,1];})):
       (SETS.some(function(S){return S.p===sel;})?[["main","사업 현황",0]].concat(setsOf(sel).map(function(S){return [S.id,S.label,0,1];})):[]);
     if(sel===0&&tabs.length)tabs.splice(1,0,["jcd","세부추진일정",0]);
     if(sel>=0&&tabs.length)tabs.splice(1,0,["card","사업관리카드",0]);
@@ -3218,6 +3226,9 @@
     function row(k,def,cur){return '<label><span>'+esc(def)+'</span><input name="'+esc(k)+'" value="'+esc(cur)+'" maxlength="40" placeholder="'+esc(def)+'"></label>';}
     var h=oh+'<h2 class="rn-h2">탭 이름 수정</h2><p class="legend xs0">바꿀 이름을 입력하고 저장하세요. 칸을 비우면 원래 이름(회색 글씨)으로 돌아갑니다. 사업 탭 이름은 사업 카드·달력·일정에도 그대로 쓰입니다.</p><form id="rnf" class="rnf">'+
       '<fieldset><legend>사업 탭</legend>'+row("all",ALLN,allName)+O.map(function(i){return row("p"+i,DEFP[i],projects[i].n);}).join("")+'</fieldset>'+
+      (function(){var A=allSubs();return '<fieldset><legend>'+esc(allName)+' 하위 탭 순서 (▲▼로 변경, 사업 현황은 맨 앞 고정)</legend><ol class="ordl">'+A.map(function(id,k){var nm=id==="exp"?"계약 만료 임박":TTABS.filter(function(t){return t[0]===id;})[0][1];
+        return '<li><span class="ordn">'+(k+2)+'</span><span class="ordt">'+nm+'</span><button class="cbtn" type="button" data-smv="-1:'+id+':'+(k-1)+'"'+(k===0?" disabled":"")+' aria-label="'+nm+' 앞으로">▲</button><button class="cbtn" type="button" data-smv="-1:'+id+':'+(k+1)+'"'+(k===A.length-1?" disabled":"")+' aria-label="'+nm+' 뒤로">▼</button></li>';}).join("")+'</ol>'+
+        (uord.some(function(x){return x&&x.p===-1;})?'<button class="cbtn" type="button" data-sreset="-1">원래 순서로</button>':'')+'</fieldset>';})()+
       O.map(function(i){var p=projects[i];
         var ss=setsOf(i);
         return '<fieldset><legend>'+esc(p.n)+' 하위 탭 (▲▼로 순서 변경)</legend>'+ss.map(function(S,k){return '<div class="rn-sub">'+row("s:"+S.id,S.dlabel,S.label)+
@@ -3275,7 +3286,7 @@
   document.addEventListener("drop",function(e){
     if(sdrag==null)return;var t=subAt(e);
     if(t){e.preventDefault();var j=t.getAttribute("data-sub"),r=t.getBoundingClientRect(),after=e.clientX>=r.left+r.width/2,id=sdrag;sdrag=null;
-      var o=setsOf(sel).map(function(S){return S.id;}).filter(function(v){return v!==id;}),k=o.indexOf(j)+(after?1:0);
+      var o=subIds(sel).filter(function(v){return v!==id;}),k=o.indexOf(j)+(after?1:0);
       if(j!==id&&k>=0)moveSub(sel,id,k);else render();}
   });
   document.addEventListener("dragend",function(){
