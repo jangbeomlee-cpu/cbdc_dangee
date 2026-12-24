@@ -57,6 +57,10 @@
 - 사업 카드의 단계 칸(`li[data-stm="<사업>:<단계 번호>"]`, 클릭·Enter)을 누르면 카드 안에 메모 칸(`.stmemo`, `#stm-t`, `data-stmsave/stmdel/stmclose`, Esc로 닫기)이 열린다. 메모가 있는 단계는 굵은 하늘색 테두리, 마우스를 올리면 내용이 보인다.
 - 저장 키 `biz-dash-stmemo-v1`=`[{p, s:단계 이름, t, at:YYYY-MM-DD}]`(단계 이름으로 저장해 순서가 바뀌어도 유지). 열려 있을 때 `#projects.memo-open`(카드 높이 같게 늘리는 `grid-auto-rows:1fr` 해제). 입력 중인 글은 그 단계 것으로만 `memoDraft["<사업>:<단계 이름>"]`에 임시 보관(`#stm-t[data-for]`, `memoKeep()`)해 다른 단계로 옮겨 가지 않는다(2026-12 수정: 전에는 단계를 바꿔 누르면 쓰던 글이 다른 단계 칸에 남아 함께 저장됨). 저장 안 한 글이 있으면 머리에 '저장 안 됨', 닫기·Esc는 임시 글을 버린다.
 
+## 서식 메모 (2026-12)
+- 단계 메모(`.stmemo`, 숨은 `#stm-t`), 일정 달력 주요내용(`#cf`·`#cef`의 `n`), 인허가·협의 메모(`#pmf`의 `m`)는 `rtBox(name,val,o)` 편집기: 도구 줄(`data-rtc`=bold/italic/underline/big/hl/c0~c6/clr) + `contenteditable` `.rt-ed` + 숨은 `textarea.rt-src[name]`(입력·서식마다 `rtSync()`가 값 갱신, 기존 제출 코드는 그대로 `name` 값을 읽음). 붙여넣기는 글자만.
+- 저장 형식: 서식이 있으면 허용 태그만 남긴 HTML(`b,i,u,br,span.rc0~6`(빨강·파랑·초록·주황·보라·회색·검정 `RTC`)`,span.rhl`(형광펜)`,span.rbig`(1.25em)), 없으면 예전처럼 글자만. 화면 표시는 반드시 `rtShow()`(서식 있으면 `rtClean()` 다시 거름, 없으면 `esc`+줄바꿈), 글자만 필요하면 `rtText()`(단계 칸 title 등). `rtClean()`은 template에서 태그·속성을 다시 만들어 스크립트·이벤트 속성·링크를 모두 버린다. 저장 길이: 단계 메모 8000자·인허가 메모 4000자(서식 HTML 기준, 자른 뒤 다시 거름).
+
 ## 관급자재 계약기간
 - 계약 현황 표에 '계약기간' 열(시작 ~ 종료, 아래에 준공/잔여 n일/기간 경과 n일, 30일 미만은 빨간색, `dleft()`). 반입 내역의 자재 선택 옆에도 계약기간 표시.
 

@@ -918,3 +918,22 @@ button.pm-st.on{outline:2px solid var(--accent);outline-offset:1px;font-weight:7
 .pm-lmadd input{flex:1}
 .pm-f .lnk,.pm-sfh .lnk{font-size:15px;background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer;font-family:inherit}
 .pm-f .pm-pj{grid-column:1/-1}
+/* 서식 메모 (2026-12) */
+.rt{display:grid;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0}
+.rt:focus-within{border-color:var(--accent2);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent2) 25%,transparent)}
+.rt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:4px;border-bottom:1px solid var(--line);background:var(--surface2);border-radius:8px 8px 0 0}
+.rt-bar button{font:inherit;font-size:15px;min-width:30px;height:30px;padding:0 7px;border:1px solid transparent;border-radius:6px;background:none;color:var(--ink);cursor:pointer;line-height:1}
+.rt-bar button:hover{background:var(--surface);border-color:var(--line)}
+.rt-bar .rt-sw{min-width:26px;padding:0 3px}
+.rt-bar .rt-sw i{font-style:normal;font-size:17px}
+.rt-sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.rt-ed{padding:7px 9px;font-size:15px;line-height:1.6;outline:none;overflow-wrap:anywhere;color:var(--ink);text-align:left;white-space:normal}
+.rt-ed:empty::before{content:attr(data-ph);color:var(--sub)}
+.rc0{color:#e03131}.rc1{color:#1c63c9}.rc2{color:#2f9e44}.rc3{color:#e8590c}.rc4{color:#7048e8}.rc5{color:#6b7280}.rc6{color:#111827}
+:root[data-theme="dark"] .rc6{color:#f1f5f9}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .rc6{color:#f1f5f9}}
+.rhl{background:#fff3a3;color:#111827;border-radius:2px;padding:0 1px}
+.rbig{font-size:1.25em;font-weight:inherit}
+.pm-f .pm-mm{grid-column:1/-1;display:grid;gap:3px;font-size:15px}.pm-f .pm-mm>span{color:var(--sub)}
+.cf .rt{grid-column:1/-1}
+.stmemo .rt{margin:6px 0}

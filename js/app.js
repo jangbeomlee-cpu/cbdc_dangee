@@ -5,6 +5,58 @@
   var STAGES=DASH_DATA.STAGES,projects=DASH_DATA.projects,milestones=DASH_DATA.milestones,story=DASH_DATA.story;
   var sel=-1;
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]});}
+  /* 서식 메모(2026-12): 굵게·기울임·밑줄·글자색·형광펜·큰 글씨. 저장은 허용한 태그만 남긴 HTML(b,i,u,br,span.rc0~6/rhl/rbig) */
+  var RTC=[["빨강","#e03131"],["파랑","#1c63c9"],["초록","#2f9e44"],["주황","#e8590c"],["보라","#7048e8"],["회색","#6b7280"],["검정","#111827"]];
+  function rtHex(v){v=String(v||"").trim().toLowerCase();var m=v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);if(m){var h=m[1];if(h.length===3)h=h.replace(/./g,"$&$&");return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4),16)];}
+    m=v.match(/^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/);return m?[+m[1],+m[2],+m[3]]:null;}
+  function rtCol(v){var c=rtHex(v);if(!c)return -1;var b=-1,bd=1e9;RTC.forEach(function(x,k){var q=rtHex(x[1]),dd=(q[0]-c[0])*(q[0]-c[0])+(q[1]-c[1])*(q[1]-c[1])+(q[2]-c[2])*(q[2]-c[2]);if(dd<bd){bd=dd;b=k;}});return bd<12000?b:-1;}
+  function rtIs(s){return /<(b|i|u|br|span)\b/i.test(String(s||""));}
+  function rtClean(html){
+    var t=document.createElement("template");t.innerHTML=String(html||"");
+    function walk(n){var o="";Array.prototype.forEach.call(n.childNodes,function(c){
+      if(c.nodeType===3){o+=esc(c.nodeValue);return;}if(c.nodeType!==1)return;
+      var tg=c.tagName,inner=walk(c),st=c.style||{},w=[];
+      if(tg==="BR"){o+="<br>";return;}
+      if(tg==="DIV"||tg==="P"||tg==="LI"){if(o&&!/<br>$/.test(o))o+="<br>";o+=inner;return;}
+      if(tg==="B"||tg==="STRONG"||/^(bold|[6-9]00)$/.test(st.fontWeight||""))w.push(["b",""]);
+      if(tg==="I"||tg==="EM"||st.fontStyle==="italic")w.push(["i",""]);
+      if(tg==="U"||/underline/.test(st.textDecoration||st.textDecorationLine||""))w.push(["u",""]);
+      var cl=c.getAttribute&&c.getAttribute("class")||"",k=-1,mm=cl.match(/\brc([0-6])\b/);if(mm)k=+mm[1];
+      if(k<0)k=rtCol(c.getAttribute&&c.getAttribute("color")||st.color);
+      if(k>=0)w.push(["span","rc"+k]);
+      if(/\brhl\b/.test(cl)||(st.backgroundColor&&st.backgroundColor!=="transparent"&&!/rgba\(0, 0, 0, 0\)/.test(st.backgroundColor)))w.push(["span","rhl"]);
+      if(/\brbig\b/.test(cl)||(tg==="FONT"&&+c.getAttribute("size")>=4)||/^(large|x-large|xx-large)$/.test(st.fontSize||"")||parseFloat(st.fontSize)>=19)w.push(["span","rbig"]);
+      w.reverse().forEach(function(x){inner=x[0]==="span"?'<span class="'+x[1]+'">'+inner+'</span>':'<'+x[0]+'>'+inner+'</'+x[0]+'>';});
+      o+=inner;});return o;}
+    return walk(t.content).replace(/(<br>)+$/,"");
+  }
+  function rtShow(s){s=String(s||"");return rtIs(s)?rtClean(s):esc(s).replace(/\n/g,"<br>");}
+  function rtText(s){s=String(s||"");if(!rtIs(s))return s;var t=document.createElement("template");t.innerHTML=rtClean(s).replace(/<br>/g,"\n");return t.content.textContent;}
+  function rtBox(name,val,o){o=o||{};
+    return '<div class="rt"'+(o.id?' id="'+o.id+'"':'')+'><div class="rt-bar" role="toolbar" aria-label="글자 서식">'+
+      '<button type="button" data-rtc="bold" title="굵게 (Ctrl+B)"><b>가</b></button><button type="button" data-rtc="italic" title="기울임 (Ctrl+I)"><i>가</i></button><button type="button" data-rtc="underline" title="밑줄 (Ctrl+U)"><u>가</u></button>'+
+      '<button type="button" data-rtc="big" title="큰 글씨"><span class="rbig">가</span></button><button type="button" data-rtc="hl" title="형광펜"><span class="rhl">가</span></button>'+
+      '<span class="rt-sep" aria-hidden="true"></span>'+RTC.map(function(c,k){return '<button type="button" class="rt-sw" data-rtc="c'+k+'" title="글자색 '+c[0]+'" aria-label="글자색 '+c[0]+'"><i class="rc'+k+'">●</i></button>';}).join("")+
+      '<span class="rt-sep" aria-hidden="true"></span><button type="button" data-rtc="clr" title="고른 글자의 서식 지우기">서식 지우기</button></div>'+
+      '<div class="rt-ed" contenteditable="true" role="textbox" aria-multiline="true"'+(o.label?' aria-label="'+esc(o.label)+'"':'')+(o.ph?' data-ph="'+esc(o.ph)+'"':'')+(o.rows?' style="min-height:'+(o.rows*1.6+0.6)+'em"':'')+'>'+rtShow(val)+'</div>'+
+      '<textarea class="rt-src" name="'+esc(name)+'"'+(o.tid?' id="'+o.tid+'"':'')+(o.attr||'')+' hidden>'+esc(val||"")+'</textarea></div>';
+  }
+  function rtSync(ed){var bx=ed.closest(".rt"),ta=bx&&bx.querySelector(".rt-src");if(!ta)return;var h=rtClean(ed.innerHTML),pl=rtText(h).trim();ta.value=pl?(rtIs(h)?h:pl):"";}
+  function rtWrap(cls){var sl=window.getSelection();if(!sl||!sl.rangeCount||sl.isCollapsed)return false;var r=sl.getRangeAt(0),sp=document.createElement("span");sp.className=cls;
+    try{sp.appendChild(r.extractContents());r.insertNode(sp);sl.removeAllRanges();var r2=document.createRange();r2.selectNodeContents(sp);sl.addRange(r2);}catch(e){return false;}return true;}
+  document.addEventListener("mousedown",function(e){if(e.target.closest&&e.target.closest(".rt-bar button"))e.preventDefault();});
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-rtc]");if(!b)return;var bx=b.closest(".rt"),ed=bx&&bx.querySelector(".rt-ed");if(!ed)return;
+    var sl=window.getSelection();if(!sl.rangeCount||!ed.contains(sl.anchorNode)){ed.focus();}
+    var c=b.getAttribute("data-rtc");try{document.execCommand("styleWithCSS",false,false);}catch(x){}
+    if(c==="bold"||c==="italic"||c==="underline")document.execCommand(c,false,null);
+    else if(c==="clr")document.execCommand("removeFormat",false,null);
+    else if(c==="big")rtWrap("rbig");else if(c==="hl")rtWrap("rhl");
+    else if(/^c\d$/.test(c))document.execCommand("foreColor",false,RTC[+c.slice(1)][1]);
+    rtSync(ed);
+  });
+  document.addEventListener("input",function(e){var ed=e.target.closest&&e.target.closest(".rt-ed");if(ed)rtSync(ed);});
+  document.addEventListener("paste",function(e){var ed=e.target.closest&&e.target.closest(".rt-ed");if(!ed)return;e.preventDefault();var t=(e.clipboardData||window.clipboardData).getData("text/plain");document.execCommand("insertText",false,t);});
   function planned(p){var a=d(p.s),b=d(p.e);return Math.max(0,Math.min(100,Math.round((today-a)/(b-a)*100)));}
   function fmt(x){return (x.getMonth()+1)+"월 "+x.getDate()+"일";}
   var states=["미착수","진행중","완료"];
@@ -396,12 +448,12 @@
       (es2.length?es2.map(function(e){
         if(!e.auto&&e.i===cedit)return '<li class="cedit"><form class="cf" id="cef" data-i="'+e.i+'"><input type="date" name="d" value="'+esc(e.d||csel)+'" required aria-label="날짜"><select name="p" aria-label="사업"><option value="-1">공통</option>'+
           order().map(function(i){return '<option value="'+i+'"'+(i===e.p?" selected":"")+'>'+esc(projects[i].n)+'</option>';}).join("")+
-          '</select><input name="t" value="'+esc(e.t)+'" placeholder="일정 제목" required aria-label="일정 제목"><textarea name="n" rows="3" placeholder="주요내용 (선택)" aria-label="주요내용">'+esc(e.n||"")+'</textarea>'+
+          '</select><input name="t" value="'+esc(e.t)+'" placeholder="일정 제목" required aria-label="일정 제목">'+rtBox("n",e.n||"",{rows:3,ph:"주요내용 (선택)",label:"주요내용"})+''+
           '<div class="cef-btns"><button class="add" type="submit">저장</button><button class="cbtn" type="button" data-cedno="1">취소</button></div></form></li>';
-        return '<li><span>'+esc(e.t)+'<small>'+(e.p<0?"공통":esc(projects[e.p].n))+(e.auto?" · 사업 일정":"")+'</small>'+(e.n?'<small class="memo">'+esc(e.n)+'</small>':"")+'</span>'+(e.auto?"":'<span class="cal-ops"><button class="del" type="button" data-cedit="'+e.i+'">수정</button><button class="del" type="button" data-del="'+e.i+'">삭제</button></span>')+'</li>';}).join(""):'<li class="empty">등록된 일정이 없습니다. 아래에서 추가하세요.</li>')+
+        return '<li><span>'+esc(e.t)+'<small>'+(e.p<0?"공통":esc(projects[e.p].n))+(e.auto?" · 사업 일정":"")+'</small>'+(e.n?'<small class="memo">'+rtShow(e.n)+'</small>':"")+'</span>'+(e.auto?"":'<span class="cal-ops"><button class="del" type="button" data-cedit="'+e.i+'">수정</button><button class="del" type="button" data-del="'+e.i+'">삭제</button></span>')+'</li>';}).join(""):'<li class="empty">등록된 일정이 없습니다. 아래에서 추가하세요.</li>')+
       '</ul></div><div><details class="addf"><summary>일정 추가</summary><form class="cf" id="cf"><input type="date" name="d" value="'+csel+'" required aria-label="날짜"><select name="p" aria-label="사업"><option value="-1">공통</option>'+
       order().map(function(i){return '<option value="'+i+'"'+(i===sel?" selected":"")+'>'+esc(projects[i].n)+'</option>';}).join("")+
-      '</select><input name="t" placeholder="일정 제목" required><textarea name="n" rows="3" placeholder="주요내용 (선택)"></textarea><button class="add" type="submit">일정 추가</button></form></details></div></div>';
+      '</select><input name="t" placeholder="일정 제목" required>'+rtBox("n","",{rows:3,ph:"주요내용 (선택)",label:"주요내용"})+'<button class="add" type="submit">일정 추가</button></form></details></div></div>';
     el.innerHTML=h;
   }
   document.addEventListener("click",function(e){
@@ -916,13 +968,13 @@
     if(!memoOpen||memoOpen.p!==p)return "";
     var m=memoOf(p,memoOpen.s),dk=mdk(p,memoOpen.s),dr=memoDraft.hasOwnProperty(dk)&&memoDraft[dk]!==(m?m.t:"");
     return '<div class="stmemo"><div class="stm-h"><b>'+esc(memoOpen.s)+' 단계 메모</b>'+(dr?'<span class="bad">저장 안 됨</span>':(m&&m.at?'<span>'+esc(m.at.replace(/-/g,"."))+' 수정</span>':''))+'</div>'+
-      '<textarea id="stm-t" data-for="'+esc(dk)+'" rows="4" maxlength="2000" placeholder="이 단계에서 중요한 사항을 적어 두세요 (예: 협의 기관, 제출 기한, 쟁점)">'+esc(dr?memoDraft[dk]:(m?m.t:""))+'</textarea>'+
+      rtBox("stm",dr?memoDraft[dk]:(m?m.t:""),{tid:"stm-t",attr:' data-for="'+esc(dk)+'"',rows:4,ph:"이 단계에서 중요한 사항을 적어 두세요 (예: 협의 기관, 제출 기한, 쟁점)",label:"단계 메모"})+
       '<div class="btns"><button class="add" type="button" data-stmsave="1">저장</button>'+(m?'<button class="cbtn" type="button" data-stmdel="1">메모 지우기</button>':'')+'<button class="cbtn" type="button" data-stmclose="1">닫기</button></div></div>';
   }
   function memoSet(t){
     var p=memoOpen.p,s=memoOpen.s;
     memos=(Array.isArray(memos)?memos:[]).filter(function(m){return !(m&&m.p===p&&m.s===s);});
-    if(t)memos.push({p:p,s:s,t:t.slice(0,2000),at:iso(new Date())});
+    if(t)memos.push({p:p,s:s,t:rtIs(t)?rtClean(t.slice(0,8000)):t.slice(0,2000),at:iso(new Date())});
     delete memoDraft[mdk(p,s)];
     put(MKEY);
   }
@@ -930,7 +982,7 @@
     var li=e.target.closest("[data-stm]");
     if(li){var a=li.getAttribute("data-stm").split(":"),p=+a[0],s=STAGES[+a[1]];
       memoKeep();memoOpen=memoOpen&&memoOpen.p===p&&memoOpen.s===s?null:{p:p,s:s};render();
-      var ta=document.getElementById("stm-t");if(ta){ta.focus();}return;}
+      var ta=document.querySelector(".stmemo .rt-ed");if(ta){ta.focus();}return;}
     if(!memoOpen)return;
     if(e.target.closest("[data-stmsave]")){var t=document.getElementById("stm-t");memoSet(t?t.value.trim():"");memoOpen=null;render();return;}
     if(e.target.closest("[data-stmdel]")){memoSet("");memoOpen=null;render();return;}
@@ -939,7 +991,7 @@
   document.addEventListener("keydown",function(e){
     var li=e.target.closest&&e.target.closest("[data-stm]");
     if(li&&(e.key==="Enter"||e.key===" ")){e.preventDefault();li.click();}
-    else if(e.key==="Escape"&&memoOpen&&e.target.id==="stm-t"){delete memoDraft[mdk(memoOpen.p,memoOpen.s)];memoOpen=null;render();}
+    else if(e.key==="Escape"&&memoOpen&&e.target.closest&&e.target.closest(".stmemo .rt")){delete memoDraft[mdk(memoOpen.p,memoOpen.s)];memoOpen=null;render();}
   });
   function rebuildAll(){/* 사업·추가 탭이 바뀌었을 때(이 화면·다른 기기·백업) 다시 맞춘다 */
     applyProjects();DEFP=projects.map(function(p){return p.n;});applyStory();buildSets();applyNames();
@@ -3103,7 +3155,7 @@
         '<label class="ck pm-keep"'+(custom?'':' hidden')+'><input type="checkbox" name="keep" checked> 이 항목을 목록에 저장 (다른 사업에서도 고를 수 있게)</label>'+
         '<label><span>상태</span><select name="st">'+PMST.map(function(s){return '<option'+(s===o.st?" selected":"")+'>'+s+'</option>';}).join("")+'</select></label>'+
         '<label><span>기한·처리일</span><input type="date" name="d" value="'+esc(o.d||"")+'"></label>'+
-        '<label class="w2"><span>메모 (기관·담당·보완 내용 등)</span><textarea name="m" rows="2" maxlength="400">'+esc(o.m||"")+'</textarea></label>'+
+        '<div class="w2 pm-mm"><span>메모 (기관·담당·보완 내용 등)</span>'+rtBox("m",o.m||"",{rows:2,label:"메모"})+'</div>'+
         '<div class="btns"><button class="add" type="submit">'+(o.id?"저장":"추가")+'</button><button class="cbtn" type="button" data-pmno="1">취소</button>'+
         '<button class="lnk pm-lmb" type="button" data-pmlm="1" aria-expanded="'+pmLm+'">항목 목록 관리</button></div>'+
         (pmLm?pmLmBox(PL):'')+'</form>';}
@@ -3122,7 +3174,7 @@
       var n=o.d?Math.round((d(o.d)-today)/864e5):null,dd="";
       if(o.d)dd=esc(o.d.replace(/-/g,"."))+(o.st!=="완료"&&n!=null?' <em class="'+(n<0?"late":(n<15?"soon":""))+'">'+(n===0?"D-day":(n>0?"D-"+n:"D+"+(-n)))+'</em>':'');
       return '<li class="'+(o.st==="완료"?"done":"")+'"><div class="pm-main">'+tPj(o.p)+'<b>'+esc(o.n)+'</b><span class="pm-st st'+PMST.indexOf(o.st)+'">'+esc(o.st)+'</span></div>'+
-        '<div class="tc-meta">'+(dd?dd:'기한 없음')+(o.m?' · '+esc(o.m):'')+'</div>'+
+        '<div class="tc-meta">'+(dd?dd:'기한 없음')+(o.m?' · <span class="rtv">'+rtShow(o.m)+'</span>':'')+'</div>'+
         '<div class="pm-ops">'+(pmDel===o.id?'<b>삭제할까요?</b><button class="warn" type="button" data-pmdelok="'+esc(o.id)+'">삭제</button><button class="cbtn" type="button" data-pmno="1">취소</button>':
           '<select data-pmst="'+esc(o.id)+'" aria-label="상태 바꾸기">'+PMST.map(function(s){return '<option'+(s===o.st?" selected":"")+'>'+s+'</option>';}).join("")+'</select><button class="lnk" type="button" data-pmed="'+esc(o.id)+'">수정</button><button class="lnk" type="button" data-pmdel="'+esc(o.id)+'">삭제</button>')+'</div></li>';}).join("")+'</ul>';
     h+='<p class="tc-note">위의 준비·접수·협의중·보완요청·완료를 누르면 그 상태의 항목만 모아 봅니다. 상태 목록에서 바로 바꿀 수 있고, 함께 쓰는 사람에게도 같이 보입니다. 기한이 15일 이내면 주황, 지나면 빨강으로 표시합니다.</p>';
@@ -3166,7 +3218,7 @@
       fwset=JSON.stringify(Object.assign({},FWD,o))===JSON.stringify(FWD)?[]:[o];put(FWKEY);fwOpen=false;renderFw();return;}
     if(f.id==="pmf"){e.preventDefault();var ns=f.elements.ns.value,isNew=ns==="__new",n=(isNew?f.elements.n.value:ns).trim().slice(0,60);
       if(!n){pmMsg=isNew?"새 항목 이름을 입력하세요.":"항목을 고르세요.";renderPm();return;}
-      var id=f.getAttribute("data-id"),base={n:n,st:PMST.indexOf(f.elements.st.value)>=0?f.elements.st.value:"준비",d:/^\d{4}-\d{2}-\d{2}$/.test(f.elements.d.value)?f.elements.d.value:"",m:f.elements.m.value.trim().slice(0,400)};
+      var id=f.getAttribute("data-id"),base={n:n,st:PMST.indexOf(f.elements.st.value)>=0?f.elements.st.value:"준비",d:/^\d{4}-\d{2}-\d{2}$/.test(f.elements.d.value)?f.elements.d.value:"",m:(function(v){return rtIs(v)?rtClean(v.slice(0,4000)):v.slice(0,400);})(f.elements.m.value.trim())};
       var pp=id?[+f.elements.p.value]:Array.prototype.filter.call(f.querySelectorAll("input[name=pp]"),function(x){return x.checked;}).map(function(x){return +x.value;});
       if(!pp.length){pmMsg="사업을 하나 이상 고르세요.";var keep=pmFormVals(f);renderPm();pmFormBack(keep);return;}
       var saved=isNew&&f.elements.keep&&f.elements.keep.checked&&plAdd(n);
@@ -3218,7 +3270,7 @@
     document.getElementById("projects").innerHTML=P.map(function(x){
       var p=x.p,pl=p.g>=GDONE?100:planned(p),isLate=p.g<GDONE&&pl-p.p>=10;
       var dots=STAGES.map(function(s,k){var m=memoOf(x.i,s),op=memoOpen&&memoOpen.p===x.i&&memoOpen.s===s;
-        return '<li class="'+(k<p.g?'done':(k===p.g?'cur':''))+(m?' has-memo':'')+(op?' open':'')+'" data-stm="'+x.i+':'+k+'" role="button" tabindex="0" aria-expanded="'+op+'" title="'+esc(m?s+' 메모: '+m.t.slice(0,200):s+' 단계 메모 쓰기')+'">'+s+'</li>';}).join("");
+        return '<li class="'+(k<p.g?'done':(k===p.g?'cur':''))+(m?' has-memo':'')+(op?' open':'')+'" data-stm="'+x.i+':'+k+'" role="button" tabindex="0" aria-expanded="'+op+'" title="'+esc(m?s+' 메모: '+rtText(m.t).slice(0,200):s+' 단계 메모 쓰기')+'">'+s+'</li>';}).join("");
       return '<div class="proj" data-c="'+p.c+'"><div class="proj-head"><button class="proj-name link" data-p="'+x.i+'">'+esc(p.n)+'</button>'+
         '<span class="stg-w">'+(isLate?'<span class="tag late">지연</span>':'')+'<label class="stg-l"><span class="sr">'+esc(p.n)+' 현재 단계</span><select class="stg-sel'+(p.g>=GDONE?' fin':'')+'" data-stg="'+x.i+'" title="현재 추진 단계 선택">'+GOPTS.map(function(sn,k){return '<option value="'+k+'"'+(k===p.g?' selected':'')+'>'+esc(sn)+'</option>';}).join("")+'</select></label> <span class="pct">'+p.p+'%</span></span></div>'+
         '<div class="meta">'+esc(p.mt||(p.s.replace(/-/g,".")+" ~ "+p.e.replace(/-/g,".")))+'</div>'+
