@@ -1133,7 +1133,7 @@
   }
   function locLabel(s,u){
     s=+s;if(!(s>=-1&&s<projects.length)||s!==Math.floor(s))return "";
-    if(s<0)return allName+(u==="exp"?" · 계약 만료 임박":"");
+    if(s<0)return allName+(u==="exp"?" · 계약 만료 임박":(isTool(u)?" · "+TTABS.filter(function(t){return t[0]===u;})[0][1]:""));
     var t=u==="card"?"사업관리카드":u==="jcd"?"세부추진일정":u==="main"?"사업 현황":((SETS.filter(function(S){return S.id===u;})[0]||{}).label||"");
     return projects[s].n+(t?" · "+t:"");
   }
@@ -2754,22 +2754,22 @@
     if(opt?c.checked:!c.checked)ex.push(key);bud=ex;budNew=c.checked?id:"";put(BKEY);renderBud();budNew="";
   });
   function renderView(){
-    var ex=(sel<0&&sub==="exp"),C=null,X=expItems();
+    var ex=(sel<0&&sub==="exp"),C=null,X=expItems(),tl=(sel<0&&isTool(sub));
     var jd=(sel===0&&sub==="jcd"),cd=(sel>=0&&sub==="card");
-    if(!ex&&!jd&&!cd){C=setOf();if(!C||C.p!==sel){C=null;sub="main";}}
-    var tabs=sel<0?[["main","사업 현황",0],["exp","계약 만료 임박 ("+X.soon.length+")",X.soon.length>0]]:
+    if(!ex&&!jd&&!cd&&!tl){C=setOf();if(!C||C.p!==sel){C=null;sub="main";}}
+    var tabs=sel<0?[["main","사업 현황",0],["exp","계약 만료 임박 ("+X.soon.length+")",X.soon.length>0]].concat(TTABS.map(function(t){return [t[0],t[1],0];})):
       (SETS.some(function(S){return S.p===sel;})?[["main","사업 현황",0]].concat(setsOf(sel).map(function(S){return [S.id,S.label,0,1];})):[]);
     if(sel===0&&tabs.length)tabs.splice(1,0,["jcd","세부추진일정",0]);
     if(sel>=0&&tabs.length)tabs.splice(1,0,["card","사업관리카드",0]);
     document.getElementById("subtabs").innerHTML=tabs.map(function(t){
       return '<button class="chip'+(t[2]?" alert":"")+'" data-sub="'+t[0]+'" aria-pressed="'+(sub===t[0])+'"'+(t[3]?' draggable="true" title="끌어서 순서를 바꿀 수 있습니다"':'')+'>'+esc(t[1])+'</button>';
     }).join("")+(sel>=0?'<button class="chip add-btn" type="button" data-xadd="1" aria-expanded="'+(xpMode==="set")+'">+ 관리대장 탭 추가</button>':'');
-    var on=ex||!!C||jd||cd;
+    var on=ex||!!C||jd||cd||tl;
     var allv=(sel<0&&!on);document.getElementById("dash").classList.toggle("all",allv);document.querySelector(".wrap").classList.toggle("wide",allv);
     document.getElementById("mg").hidden=on;
     document.getElementById("cal").hidden=on||sel>=0;
     document.getElementById("news").hidden=on||sel>=0;
-    document.getElementById("tools").hidden=!allv;if(allv)renderTools();
+    document.getElementById("tools").hidden=!tl;if(tl)renderTools();
     var bu=document.getElementById("bud");bu.hidden=on||sel<0;if(!bu.hidden)renderBud(); // 뉴스는 전체 사업 화면에서만 // 일정 달력은 전체 사업 화면에서만 관리
     document.getElementById("story").hidden=on||allv;
     document.getElementById("svc").hidden=!(ex||!!C);
@@ -2949,15 +2949,13 @@
   }
 
   /* ===== 총괄 화면 업무 도구 (2026-12): 기성·지급 예정 / 현장 작업 기상 / 인허가·협의 / 설계변경 요약 ===== */
-  var tTab="pay",TTABS=[["pay","기성·지급 예정"],["pm","인허가·협의"],["dc","설계변경 요약"],["fw","현장 작업 기상"]];
-  function renderTools(){renderPay();renderFw();renderPm();renderDcSum();renderTtabs();}
-  function renderTtabs(){
-    var el=document.getElementById("ttabs");if(!el)return;
-    el.innerHTML=TTABS.map(function(t){return '<button type="button" class="chip" role="tab" data-ttab="'+t[0]+'" aria-selected="'+(tTab===t[0])+'" aria-pressed="'+(tTab===t[0])+'">'+t[1]+'</button>';}).join("");
-    TTABS.forEach(function(t){var c=document.getElementById("tc-"+t[0]);if(c)c.hidden=tTab!==t[0];});
+  /* 전체 사업 하위 탭: 업무 도구(기성·지급 예정 / 인허가·협의 / 설계변경 요약 / 현장 작업 기상) */
+  var TTABS=[["pay","기성·지급 예정"],["pm","인허가·협의"],["dc","설계변경 요약"],["fw","현장 작업 기상"]];
+  function isTool(u){return TTABS.some(function(t){return t[0]===u;});}
+  function renderTools(){
+    TTABS.forEach(function(t){var c=document.getElementById("tc-"+t[0]);if(c)c.hidden=sub!==t[0];});
+    ({pay:renderPay,pm:renderPm,dc:renderDcSum,fw:renderFw})[sub]();
   }
-  /* 사업 카드 아래 요약: 인허가·설계변경·현장 기상 */
-  function pjCity(i){var c=FWC.filter(function(x){return x[1].indexOf(i)>=0;})[0];return c?c[0]:"";}
   function dcAll(){
     var R=[];order().forEach(function(p){SETS.forEach(function(S){if(S.p!==p||S.hd!=="설계변경")return;(S.data||[]).forEach(function(c){
       if(!c||!c.n)return;var V=Array.isArray(c.cv)?c.cv:[];if(!V.length)return;
@@ -2966,46 +2964,7 @@
       R.push({p:p,S:S,c:c,n:V.length-1,a0:a0,a1:a1,df:a1-a0,pc:a0?Math.round((a1-a0)/a0*1000)/10:null});});});});
     return R;
   }
-  /* 전체 화면 사업 카드(한눈에 보기) */
-  function ovCard(x){
-    var p=x.p,i=x.i,pl=p.g>=GDONE?100:planned(p),isLate=p.g<GDONE&&pl-p.p>=10;
-    var seg=STAGES.map(function(sn,k){var m=memoOf(i,sn),op=memoOpen&&memoOpen.p===i&&memoOpen.s===sn;
-      return '<li class="'+(k<p.g?'done':(k===p.g?'cur':''))+(m?' has-memo':'')+(op?' open':'')+'" data-stm="'+i+':'+k+'" role="button" tabindex="0" aria-expanded="'+op+'" title="'+esc(m?sn+' 메모: '+m.t.slice(0,200):sn+' 단계 (눌러서 메모)')+'"><span class="sr">'+sn+'</span></li>';}).join("");
-    var per=p.mt||(p.s.replace(/-/g,".")+" ~ "+p.e.replace(/-/g,"."));
-    return '<div class="proj ov" data-c="'+p.c+'">'+
-      '<div class="ov-top"><button class="proj-name link" data-p="'+i+'">'+esc(p.n)+'</button><span class="pct">'+p.p+'<small>%</small></span></div>'+
-      '<div class="ov-st">'+(isLate?'<span class="tag late">지연</span>':'')+'<label class="stg-l"><span class="sr">'+esc(p.n)+' 현재 단계</span><select class="stg-sel'+(p.g>=GDONE?' fin':'')+'" data-stg="'+i+'" title="현재 추진 단계 선택">'+GOPTS.map(function(sn,k){return '<option value="'+k+'"'+(k===p.g?' selected':'')+'>'+esc(sn)+'</option>';}).join("")+'</select></label>'+'</div>'+
-      '<div class="bar" role="img" aria-label="진행률 '+p.p+'%, 계획 '+pl+'%"><i class="'+(isLate?'late':'')+'" style="width:'+p.p+'%"></i><u style="left:'+pl+'%"></u></div>'+
-      '<ol class="stages seg" aria-label="추진 단계">'+seg+'</ol>'+
-      '<div class="ov-per" title="'+esc(per)+'">'+esc(per)+'</div>'+
-      (p.g===GSIG?'<div class="ov-cp"><label>공정률 <input type="number" data-cp="'+i+'" min="0" max="100" step="0.01" value="'+(cpOk(p.cp)?p.cp:"")+'" placeholder="-" aria-label="'+esc(p.n)+' 공사 공정률(%)">%</label>'+(function(){var r=cpRef(i);return r!=null?'<span>· 기성 '+r+'%</span>':'';})()+'</div>':'')+
-      memoPanel(i)+pjMini(i)+'</div>';
-  }
-  function pjMini(i){
-    var L=pmOk().filter(function(o){return o.p===i;}),on=L.filter(function(o){return o.st!=="완료";});
-    on.sort(function(a,b){return (a.d||"9")<(b.d||"9")?-1:1;});
-    var nb=on.filter(function(o){return o.st==="보완요청";}).length,nd=L.length-on.length;
-    var nn=on.filter(function(o){return o.d;})[0],dd=nn?Math.round((d(nn.d)-today)/864e5):null;
-    function row(k,lab,val,ttl){return '<button type="button" class="ovr'+(k==="fw"?' wrap':'')+'" data-pjgo="'+k+':'+i+'" title="'+esc(ttl||"")+'"><span class="ovl">'+lab+'</span><span class="ovv">'+val+'</span></button>';}
-    var h='<div class="ov-x" data-pjx="'+i+'">';
-    h+=row("pm","인허가",L.length?(on.length?'진행 <b>'+on.length+'</b>'+(nb?' · <em class="late">보완 '+nb+'</em>':'')+(dd!=null?' · <em class="'+(dd<0?"late":(dd<15?"soon":""))+'">'+(dd===0?"D-day":(dd>0?"D-"+dd:"D+"+(-dd)))+'</em>':''):'<span class="ok">모두 완료</span>')+(nd&&on.length?' <span class="mu">완료 '+nd+'</span>':''):'<span class="mu">-</span>',
-      on.map(function(o){return o.n+" ("+o.st+(o.d?", "+o.d:"")+")";}).join("\n"));
-    var R=dcAll().filter(function(r){return r.p===i;}),a0=0,a1=0;R.forEach(function(r){a0+=r.a0;a1+=r.a1;});var df=a1-a0;
-    h+=row("dc","설계변경",R.length?'<em class="'+(df>0?"up":(df<0?"dn":""))+'">'+(df>0?"+":(df<0?"△":""))+eok(Math.abs(df))+'</em>'+(a0?' <span class="mu">'+(df>0?"+":"")+(Math.round(df/a0*1000)/10)+'%</span>':'')+' <span class="mu">'+R.length+'건</span>':'<span class="mu">-</span>');
-    var c=pjCity(i),S=fwS(),t0=todayIso(),t1=iso(new Date(today.getFullYear(),today.getMonth(),today.getDate()+1));
-    function day(q){return fwData&&c?fwData.days.filter(function(z){return z.c===c&&z.d===q;})[0]:null;}
-    var x0=day(t0),x1=day(t1);
-    function tg(x,lb){var w=fwWarn(x,S);return '<span class="ovg"><span class="mu">'+lb+'</span> '+(w.length?w.map(function(q){return '<i class="fw-tag">'+q[0]+'</i>';}).join(""):'<i class="fw-ok">양호</i>')+'</span>';}
-    h+=row("fw","기상"+(c?'<span class="mu"> '+c+'</span>':''),!c?'<span class="mu">-</span>':(!x0&&!x1?'<span class="mu">예보 없음</span>':(x0?tg(x0,"오늘"):"")+(x1?' '+tg(x1,"내일"):"")),
-      [x0,x1].filter(Boolean).map(function(x){return x.d+" "+(x.sky||"")+" "+(x.tmin!=null?x.tmin:"?")+"/"+(x.tmax!=null?x.tmax:"?")+"℃"+(x.pop!=null?" 강수 "+x.pop+"%":"");}).join("\n"));
-    return h+'</div>';
-  }
-  function pjMiniUpd(){if(sel>=0)return;document.querySelectorAll("[data-pjx]").forEach(function(el){var i=+el.getAttribute("data-pjx");el.outerHTML=pjMini(i);});}
-  document.addEventListener("click",function(e){
-    var t=e.target.closest("[data-ttab]");if(t){tTab=t.getAttribute("data-ttab");renderTtabs();return;}
-    var g=e.target.closest("[data-pjgo]");if(g){var q=g.getAttribute("data-pjgo").split(":");tTab=q[0];if(q[0]==="pm"){pmFil=+q[1];renderPm();}renderTtabs();
-      var tl=document.getElementById("tools");if(tl&&tl.scrollIntoView)tl.scrollIntoView({block:"nearest",behavior:"smooth"});return;}
-  });
+
   function tPj(p){return p>=0&&projects[p]?'<span class="tpj" style="--pc:var(--c'+projects[p].c+')">'+esc(projects[p].n)+'</span>':'<span class="tpj">공통</span>';}
   function ymd(x){return iso(x);}
   /* 1. 기성·지급 예정: 진행중 계약 중 이번 달·다음 달에 종료(준공) 예정인 것 + 이번 달 지급 실적 */
@@ -3074,7 +3033,7 @@
       if(all.length)h+='<ul class="fw-alerts">'+all.map(function(t){return '<li>'+esc(t)+'</li>';}).join("")+'</ul>';
     }else h+='<p class="tc-empty">'+(wxSm?(fwBusy?"예보를 찾고 있습니다…":"아직 받은 예보가 없습니다. '예보 갱신'을 누르세요."):"claude.ai에서 열면 지역별 예보를 받을 수 있습니다.")+'</p>';
     h+='<p class="tc-note">Claude가 웹에서 찾은 예보(기상청 등)를 기준과 비교한 참고 정보입니다. 하루 한 번 자동 갱신합니다. 작업중지 여부는 현장 계측값(순간풍속 등)과 관련 기준으로 판단하세요.</p>';
-    el.innerHTML=h;pjMiniUpd();
+    el.innerHTML=h;
   }
   function fwAuto(){
     if(!wxSm||!fwGot||fwBusy)return;
@@ -3136,7 +3095,7 @@
         '<div class="pm-ops">'+(pmDel===o.id?'<b>삭제할까요?</b><button class="warn" type="button" data-pmdelok="'+esc(o.id)+'">삭제</button><button class="cbtn" type="button" data-pmno="1">취소</button>':
           '<select data-pmst="'+esc(o.id)+'" aria-label="상태 바꾸기">'+PMST.map(function(s){return '<option'+(s===o.st?" selected":"")+'>'+s+'</option>';}).join("")+'</select><button class="lnk" type="button" data-pmed="'+esc(o.id)+'">수정</button><button class="lnk" type="button" data-pmdel="'+esc(o.id)+'">삭제</button>')+'</div></li>';}).join("")+'</ul>';
     h+='<p class="tc-note">상태 목록에서 바로 바꿀 수 있고, 함께 쓰는 사람에게도 같이 보입니다. 기한이 15일 이내면 주황, 지나면 빨강으로 표시합니다.</p>';
-    el.innerHTML=h;pjMiniUpd();
+    el.innerHTML=h;
   }
   function pmPut(L,msg){pms=L;pmEdit="";pmDel="";pmMsg=msg||"";put(PMKEY);renderPm();}
   document.addEventListener("click",function(e){
@@ -3208,7 +3167,6 @@
 
     memoKeep();
     document.getElementById("projects").innerHTML=P.map(function(x){
-      if(sel<0)return ovCard(x);
       var p=x.p,pl=p.g>=GDONE?100:planned(p),isLate=p.g<GDONE&&pl-p.p>=10;
       var dots=STAGES.map(function(s,k){var m=memoOf(x.i,s),op=memoOpen&&memoOpen.p===x.i&&memoOpen.s===s;
         return '<li class="'+(k<p.g?'done':(k===p.g?'cur':''))+(m?' has-memo':'')+(op?' open':'')+'" data-stm="'+x.i+':'+k+'" role="button" tabindex="0" aria-expanded="'+op+'" title="'+esc(m?s+' 메모: '+m.t.slice(0,200):s+' 단계 메모 쓰기')+'">'+s+'</li>';}).join("");
