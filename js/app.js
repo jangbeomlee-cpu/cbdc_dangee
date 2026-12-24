@@ -2769,7 +2769,7 @@
     document.getElementById("mg").hidden=on;
     document.getElementById("cal").hidden=on||sel>=0;
     document.getElementById("news").hidden=on||sel>=0;
-    document.getElementById("toolsA").hidden=document.getElementById("toolsB").hidden=!allv;if(allv)renderTools();
+    document.getElementById("tools").hidden=!allv;if(allv)renderTools();
     var bu=document.getElementById("bud");bu.hidden=on||sel<0;if(!bu.hidden)renderBud(); // 뉴스는 전체 사업 화면에서만 // 일정 달력은 전체 사업 화면에서만 관리
     document.getElementById("story").hidden=on||allv;
     document.getElementById("svc").hidden=!(ex||!!C);
@@ -2949,7 +2949,48 @@
   }
 
   /* ===== 총괄 화면 업무 도구 (2026-12): 기성·지급 예정 / 현장 작업 기상 / 인허가·협의 / 설계변경 요약 ===== */
-  function renderTools(){renderPay();renderFw();renderPm();renderDcSum();}
+  var tTab="pay",TTABS=[["pay","기성·지급 예정"],["pm","인허가·협의"],["dc","설계변경 요약"],["fw","현장 작업 기상"]];
+  function renderTools(){renderPay();renderFw();renderPm();renderDcSum();renderTtabs();}
+  function renderTtabs(){
+    var el=document.getElementById("ttabs");if(!el)return;
+    el.innerHTML=TTABS.map(function(t){return '<button type="button" class="chip" role="tab" data-ttab="'+t[0]+'" aria-selected="'+(tTab===t[0])+'" aria-pressed="'+(tTab===t[0])+'">'+t[1]+'</button>';}).join("");
+    TTABS.forEach(function(t){var c=document.getElementById("tc-"+t[0]);if(c)c.hidden=tTab!==t[0];});
+  }
+  /* 사업 카드 아래 요약: 인허가·설계변경·현장 기상 */
+  function pjCity(i){var c=FWC.filter(function(x){return x[1].indexOf(i)>=0;})[0];return c?c[0]:"";}
+  function dcAll(){
+    var R=[];order().forEach(function(p){SETS.forEach(function(S){if(S.p!==p||S.hd!=="설계변경")return;(S.data||[]).forEach(function(c){
+      if(!c||!c.n)return;var V=Array.isArray(c.cv)?c.cv:[];if(!V.length)return;
+      var f=dcFinal(c),ma=0;for(var k=V.length-1;k>=0;k--){if(V[k]&&V[k].ma!=null&&V[k].ma!==""&&isFinite(+V[k].ma)){ma=+V[k].ma;break;}}
+      var a0=dcTot(V[0]),a1=(f?f.a:(+V[0].ca||0))+ma;
+      R.push({p:p,S:S,c:c,n:V.length-1,a0:a0,a1:a1,df:a1-a0,pc:a0?Math.round((a1-a0)/a0*1000)/10:null});});});});
+    return R;
+  }
+  function pjMini(i){
+    var L=pmOk().filter(function(o){return o.p===i;}),on=L.filter(function(o){return o.st!=="완료";});
+    on.sort(function(a,b){return (a.d||"9")<(b.d||"9")?-1:1;});
+    var nb=on.filter(function(o){return o.st==="보완요청";}).length,nd=L.length-on.length;
+    var h='<div class="pj-x" data-pjx="'+i+'">';
+    h+='<button type="button" class="pjx" data-pjgo="pm:'+i+'"><b>인허가·협의</b><span class="pjx-s">'+(L.length?'진행 '+on.length+(nb?' · <em class="late">보완 '+nb+'</em>':'')+' · 완료 '+nd:'등록 없음')+'</span>'+
+      (on.length?'<span class="pjx-l">'+on.slice(0,2).map(function(o){var n=o.d?Math.round((d(o.d)-today)/864e5):null;
+        return '<span>'+esc(o.n)+' <i class="pm-st st'+PMST.indexOf(o.st)+'">'+esc(o.st)+'</i>'+(n!=null?' <em class="'+(n<0?"late":(n<15?"soon":""))+'">'+(n===0?"D-day":(n>0?"D-"+n:"D+"+(-n)))+'</em>':'')+'</span>';}).join("")+(on.length>2?'<span class="pjx-m">외 '+(on.length-2)+'건</span>':'')+'</span>':'')+'</button>';
+    var R=dcAll().filter(function(r){return r.p===i;}),a0=0,a1=0;R.forEach(function(r){a0+=r.a0;a1+=r.a1;});
+    h+='<button type="button" class="pjx" data-pjgo="dc:'+i+'"><b>설계변경</b><span class="pjx-s">'+(R.length?R.length+'건 · <em class="'+(a1-a0>0?"up":(a1-a0<0?"dn":""))+'">'+(a1-a0>0?"+":(a1-a0<0?"△":""))+eok(Math.abs(a1-a0))+(a0?' ('+(a1-a0>0?"+":"")+(Math.round((a1-a0)/a0*1000)/10)+'%)':'')+'</em>':'입력 없음')+'</span></button>';
+    var c=pjCity(i),S=fwS(),t0=todayIso(),t1=iso(new Date(today.getFullYear(),today.getMonth(),today.getDate()+1));
+    function day(dd){return fwData&&c?fwData.days.filter(function(q){return q.c===c&&q.d===dd;})[0]:null;}
+    var x0=day(t0),x1=day(t1);
+    function tags(x){var w=fwWarn(x,S);return w.length?w.map(function(q){return '<i class="fw-tag" title="'+esc(q[1])+'">'+q[0]+'</i>';}).join(""):'<i class="fw-ok">작업 가능</i>';}
+    h+='<button type="button" class="pjx" data-pjgo="fw:'+i+'"><b>현장 기상'+(c?' · '+c:'')+'</b>'+
+      (!c?'<span class="pjx-s">지역 미지정</span>':(!x0&&!x1?'<span class="pjx-s">예보 없음</span>':
+        '<span class="pjx-w">'+(x0?'<span>오늘 '+esc(x0.sky||"")+(x0.tmin!=null?' '+x0.tmin+'/'+(x0.tmax!=null?x0.tmax:"?")+'℃':'')+' '+tags(x0)+'</span>':'')+(x1?'<span>내일 '+esc(x1.sky||"")+' '+tags(x1)+'</span>':'')+'</span>'))+'</button>';
+    return h+'</div>';
+  }
+  function pjMiniUpd(){if(sel>=0)return;document.querySelectorAll("[data-pjx]").forEach(function(el){var i=+el.getAttribute("data-pjx");el.outerHTML=pjMini(i);});}
+  document.addEventListener("click",function(e){
+    var t=e.target.closest("[data-ttab]");if(t){tTab=t.getAttribute("data-ttab");renderTtabs();return;}
+    var g=e.target.closest("[data-pjgo]");if(g){var q=g.getAttribute("data-pjgo").split(":");tTab=q[0];if(q[0]==="pm"){pmFil=+q[1];renderPm();}renderTtabs();
+      var tl=document.getElementById("tools");if(tl&&tl.scrollIntoView)tl.scrollIntoView({block:"nearest",behavior:"smooth"});return;}
+  });
   function tPj(p){return p>=0&&projects[p]?'<span class="tpj" style="--pc:var(--c'+projects[p].c+')">'+esc(projects[p].n)+'</span>':'<span class="tpj">공통</span>';}
   function ymd(x){return iso(x);}
   /* 1. 기성·지급 예정: 진행중 계약 중 이번 달·다음 달에 종료(준공) 예정인 것 + 이번 달 지급 실적 */
@@ -3018,7 +3059,7 @@
       if(all.length)h+='<ul class="fw-alerts">'+all.map(function(t){return '<li>'+esc(t)+'</li>';}).join("")+'</ul>';
     }else h+='<p class="tc-empty">'+(wxSm?(fwBusy?"예보를 찾고 있습니다…":"아직 받은 예보가 없습니다. '예보 갱신'을 누르세요."):"claude.ai에서 열면 지역별 예보를 받을 수 있습니다.")+'</p>';
     h+='<p class="tc-note">Claude가 웹에서 찾은 예보(기상청 등)를 기준과 비교한 참고 정보입니다. 하루 한 번 자동 갱신합니다. 작업중지 여부는 현장 계측값(순간풍속 등)과 관련 기준으로 판단하세요.</p>';
-    el.innerHTML=h;
+    el.innerHTML=h;pjMiniUpd();
   }
   function fwAuto(){
     if(!wxSm||!fwGot||fwBusy)return;
@@ -3080,7 +3121,7 @@
         '<div class="pm-ops">'+(pmDel===o.id?'<b>삭제할까요?</b><button class="warn" type="button" data-pmdelok="'+esc(o.id)+'">삭제</button><button class="cbtn" type="button" data-pmno="1">취소</button>':
           '<select data-pmst="'+esc(o.id)+'" aria-label="상태 바꾸기">'+PMST.map(function(s){return '<option'+(s===o.st?" selected":"")+'>'+s+'</option>';}).join("")+'</select><button class="lnk" type="button" data-pmed="'+esc(o.id)+'">수정</button><button class="lnk" type="button" data-pmdel="'+esc(o.id)+'">삭제</button>')+'</div></li>';}).join("")+'</ul>';
     h+='<p class="tc-note">상태 목록에서 바로 바꿀 수 있고, 함께 쓰는 사람에게도 같이 보입니다. 기한이 15일 이내면 주황, 지나면 빨강으로 표시합니다.</p>';
-    el.innerHTML=h;
+    el.innerHTML=h;pjMiniUpd();
   }
   function pmPut(L,msg){pms=L;pmEdit="";pmDel="";pmMsg=msg||"";put(PMKEY);renderPm();}
   document.addEventListener("click",function(e){
@@ -3113,12 +3154,7 @@
   function dcTot(v){return v?((+v.ca||0)+(+v.ma||0)):0;}
   function renderDcSum(){
     var el=document.getElementById("tc-dc");if(!el)return;
-    var ord0=order(),R=[];
-    ord0.forEach(function(p){SETS.forEach(function(S){if(S.p!==p||S.hd!=="설계변경")return;(S.data||[]).forEach(function(c){
-      if(!c||!c.n)return;var V=Array.isArray(c.cv)?c.cv:[];if(!V.length)return;
-      var f=dcFinal(c),ma=0;for(var k=V.length-1;k>=0;k--){if(V[k]&&V[k].ma!=null&&V[k].ma!==""&&isFinite(+V[k].ma)){ma=+V[k].ma;break;}}
-      var a0=dcTot(V[0]),a1=(f?f.a:(+V[0].ca||0))+ma;
-      R.push({p:p,S:S,c:c,n:V.length-1,a0:a0,a1:a1,df:a1-a0,pc:a0?Math.round((a1-a0)/a0*1000)/10:null});});});});
+    var R=dcAll();
     var A0=0,A1=0;R.forEach(function(r){A0+=r.a0;A1+=r.a1;});
     function sg(v){return (v>0?"+":(v<0?"△":""))+eok(Math.abs(v));}
     var h='<div class="tc-head"><h2>설계변경 요약</h2><span class="tc-sub">최초 대비 최종(공사+자재)</span></div>';
@@ -3165,7 +3201,7 @@
         '<div class="meta">'+esc(p.mt||(p.s.replace(/-/g,".")+" ~ "+p.e.replace(/-/g,".")))+'</div>'+
         '<div class="bar" role="img" aria-label="진행률 '+p.p+'%, 계획 '+pl+'%"><i class="'+(isLate?'late':'')+'" style="width:'+p.p+'%"></i><u style="left:'+pl+'%"></u></div>'+
         (p.g===GSIG?'<div class="cpw"><label>공사 공정률 <input type="number" data-cp="'+x.i+'" min="0" max="100" step="0.01" value="'+(cpOk(p.cp)?p.cp:"")+'" placeholder="미입력" aria-label="'+esc(p.n)+' 공사 공정률(%)"> %</label>'+(function(){var r=cpRef(x.i);return r!=null?'<span>참고: 공사 기성률 '+r+'%</span>':'';})()+(cpOk(p.cp)?'':'<span>미입력 시 시공 비중의 절반으로 계산</span>')+'</div>':'')+
-        '<ol class="stages">'+dots+'</ol>'+memoPanel(x.i)+'</div>';
+        '<ol class="stages">'+dots+'</ol>'+memoPanel(x.i)+(sel<0?pjMini(x.i):'')+'</div>';
     }).join("");
     document.getElementById("projects").classList.toggle("memo-open",!!memoOpen);
 

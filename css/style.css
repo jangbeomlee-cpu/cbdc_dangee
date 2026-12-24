@@ -803,8 +803,6 @@ form.cf .cef-btns{grid-column:1/-1;display:flex;gap:8px}
 form.cf .cef-btns .add{flex:1}
 .cal .dl.editing{max-height:none}
 /* 총괄 화면 업무 도구 (기성·지급 예정 / 현장 기상 / 인허가·협의 / 설계변경 요약) */
-.tcol{display:flex;flex-direction:column;gap:22px;min-width:0}
-.tcol[hidden]{display:none}
 .tcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh1);padding:20px;min-width:0}
 .tc-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}
 .tc-head h2{margin:0}
@@ -874,11 +872,58 @@ em.late{color:var(--warn);font-style:normal;font-weight:700}
 .dcs-t .tc-go{padding:2px 0}
 .up{color:var(--warn)}.dn{color:var(--accent)}
 .tc-kpi b.up{color:var(--warn)}.tc-kpi b.dn{color:var(--accent)}
-.dash.all{grid-template-rows:auto auto 1fr;grid-template-areas:"proj ms cal" "proj news tA" "proj tB tA"}
-.dash.all #toolsA{grid-area:tA}.dash.all #toolsB{grid-area:tB}
-@media(max-width:1180px){.dash.all{grid-template-rows:none;grid-template-areas:"proj ms" "proj news" "cal cal" "tA tB"}}
-@media(max-width:820px){.dash.all{grid-template-areas:"proj" "ms" "news" "cal" "tA" "tB"}.fw-set,.pm-f{grid-template-columns:1fr}}
 .tc-kpi b{font-size:18px;white-space:nowrap}
 .tc-kpi>div{min-width:0;padding:10px}
 .dcs-t th,.dcs-t td{padding:7px 4px}
 .dcs-t td:first-child{white-space:normal}
+/* 전체 사업 화면 한 화면 배치 (2026-12): 위=사업 카드 가로 배치, 가운데=일정·달력·업무 도구, 아래=뉴스 */
+@media(max-width:820px){.fw-set,.pm-f{grid-template-columns:1fr}}
+.tools{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh1);padding:16px 20px;min-width:0;display:flex;flex-direction:column}
+.tools[hidden]{display:none}
+.ttabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ttabs .chip{font-size:15px}
+.tools .tcard{background:none;border:0;box-shadow:none;padding:0;border-radius:0}
+.tools .tcard[hidden]{display:none}
+.pj-x{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.pjx{display:block;width:100%;text-align:left;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:15px;color:inherit;cursor:pointer}
+.pjx:hover{border-color:var(--accent2)}
+.pjx b{display:block;font-size:15px}
+.pjx-s{display:block;color:var(--sub)}
+.pjx-s em{font-style:normal;font-weight:700}
+.pjx-l,.pjx-w{display:grid;gap:3px;margin-top:3px}
+.pjx-l>span,.pjx-w>span{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.pjx i{font-style:normal}
+.pjx .pm-st{padding:0 8px}
+.pjx .fw-tag{padding:0 7px}
+.pjx .fw-ok{margin:0;font-weight:600}
+.pjx-m{color:var(--sub)}
+.dash.all #projects{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);grid-auto-rows:auto;grid-template-columns:none;align-items:start;overflow:auto;gap:14px;padding:2px 4px 8px 2px}
+.dash.all #projects .proj{height:auto}
+.dash.all #mg>div:nth-child(1) .legend{display:none}
+.dash.all{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1.25fr);grid-template-rows:auto auto auto;grid-template-areas:"proj proj proj" "ms cal tools" "news news news"}
+.dash.all .tools{grid-area:tools}
+.dash.all .ms{max-height:none}
+.dash.all .news .news-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 16px}
+.dash.all .news .news-list li{border-bottom:0;border-left:1px solid var(--line);padding:4px 0 4px 12px}
+.dash.all .news .news-list li:first-child{border-left:0;padding-left:0}
+.dash.all .news .nt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dash.all .news-note{display:none}
+.dash.all .news{padding:14px 20px}
+.dash.all .news-portals{margin-top:6px}
+@media(min-width:1181px){
+  .dash.all{height:max(880px,calc(100vh - 24px));grid-template-rows:minmax(0,1.2fr) minmax(0,1fr) auto}
+  .dash.all>*,.dash.all #mg>div{min-height:0;overflow:hidden}
+  .dash.all #mg>div:nth-child(1),.dash.all #mg>div:nth-child(2),.dash.all .tools{display:flex;flex-direction:column}
+  .dash.all #projects{flex:1;min-height:0}
+  .dash.all .ms{flex:1;min-height:0;overflow:auto}
+  .dash.all .cal{overflow:auto}
+  .dash.all .tools .tcard{flex:1;min-height:0;overflow:auto;padding-right:4px}
+  .dash.all .tc-list,.dash.all .pm-list{max-height:none;overflow:visible}
+}
+@media(max-width:1180px){.dash.all{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"proj proj" "ms cal" "tools tools" "news news"}.dash.all .news .news-list{grid-template-columns:repeat(2,minmax(0,1fr))}.dash.all #projects{max-height:none}}
+@media(max-width:820px){.dash.all{grid-template-columns:minmax(0,1fr);grid-template-areas:"proj" "ms" "cal" "tools" "news"}.dash.all .news .news-list{grid-template-columns:1fr}.dash.all .news .news-list li{border-left:0;padding-left:0}}
+@media(min-width:1181px){
+  .dash.all{grid-template-rows:minmax(0,1.45fr) minmax(0,1fr) auto}
+  .dash.all .cal .cd{min-height:34px;padding:2px}
+  .dash.all .cal .cal-grid{gap:2px}
+}
