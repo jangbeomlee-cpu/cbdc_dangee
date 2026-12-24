@@ -557,9 +557,10 @@
   try{bud=JSON.parse(localStorage.getItem(BKEY)||"[]")||[];}catch(e){bud=[];}
   function budOk(){return Array.isArray(bud)?bud.filter(function(x){return typeof x==="string";}):[];}
   /* 총괄 화면 도구: 현장 기상 기준·인허가 목록 */
-  var FWKEY="biz-dash-fwset-v1",fwset=[],PMKEY="biz-dash-permit-v1",pms=[];
+  var FWKEY="biz-dash-fwset-v1",fwset=[],PMKEY="biz-dash-permit-v1",pms=[],PLKEY="biz-dash-permitlist-v1",plist=[];
   try{fwset=JSON.parse(localStorage.getItem(FWKEY)||"[]")||[];}catch(e){fwset=[];}
   try{pms=JSON.parse(localStorage.getItem(PMKEY)||"[]")||[];}catch(e){pms=[];}
+  try{plist=JSON.parse(localStorage.getItem(PLKEY)||"[]")||[];}catch(e){plist=[];}
   try{uord=JSON.parse(localStorage.getItem(UKEY)||"[]")||[];}catch(e){uord=[];}
   function setsOf(p){
     var L=SETS.filter(function(S){return S.p===p;}),r=(Array.isArray(uord)?uord:[]).filter(function(x){return x&&x.p===p&&Array.isArray(x.o);})[0];
@@ -1024,10 +1025,10 @@
       sub=id;xpMode="";xpMsg="";render();return;
     }
   });
-  function allKeys(){return [PKEY,XKEY,CKEY,NKEY,SKEY,OKEY,UKEY,BKEY,FWKEY,PMKEY,MKEY,DKEY,WKEY,AKEY].concat(SETS.map(function(S){return S.key;}),projects.map(function(x,i){return CARDK(i);}));}
+  function allKeys(){return [PKEY,XKEY,CKEY,NKEY,SKEY,OKEY,UKEY,BKEY,FWKEY,PMKEY,PLKEY,MKEY,DKEY,WKEY,AKEY].concat(SETS.map(function(S){return S.key;}),projects.map(function(x,i){return CARDK(i);}));}
   function setByKey(k){return SETS.filter(function(S){return S.key===k;})[0]||null;}
-  function keyVal(k){var ci=cardIx(k);if(ci>=0)return cdV(ci);if(k===AKEY)return adm;if(k===WKEY)return wxs;if(k===DKEY)return jcd;if(k===CKEY)return cal;if(k===NKEY)return rnm;if(k===SKEY)return stv;if(k===OKEY)return ord;if(k===UKEY)return uord;if(k===BKEY)return bud;if(k===FWKEY)return fwset;if(k===PMKEY)return pms;if(k===MKEY)return memos;if(k===PKEY)return apj;if(k===XKEY)return xs;var S=setByKey(k);return S?S.data:undefined;}
-  function isDef(k){if(k===WKEY)return JSON.stringify(wxs)===WDEF;if(k===DKEY)return JSON.stringify(jcd)===jcDef;var v=keyVal(k);if(cardIx(k)>=0)return !v.length;if(k===CKEY||k===NKEY||k===SKEY||k===OKEY||k===UKEY||k===BKEY||k===FWKEY||k===PMKEY||k===MKEY||k===PKEY||k===XKEY||k===AKEY)return !v.length;var S=setByKey(k);return !S||JSON.stringify(v)===S.def;}
+  function keyVal(k){var ci=cardIx(k);if(ci>=0)return cdV(ci);if(k===AKEY)return adm;if(k===WKEY)return wxs;if(k===DKEY)return jcd;if(k===CKEY)return cal;if(k===NKEY)return rnm;if(k===SKEY)return stv;if(k===OKEY)return ord;if(k===UKEY)return uord;if(k===BKEY)return bud;if(k===FWKEY)return fwset;if(k===PMKEY)return pms;if(k===PLKEY)return plist;if(k===MKEY)return memos;if(k===PKEY)return apj;if(k===XKEY)return xs;var S=setByKey(k);return S?S.data:undefined;}
+  function isDef(k){if(k===WKEY)return JSON.stringify(wxs)===WDEF;if(k===DKEY)return JSON.stringify(jcd)===jcDef;var v=keyVal(k);if(cardIx(k)>=0)return !v.length;if(k===CKEY||k===NKEY||k===SKEY||k===OKEY||k===UKEY||k===BKEY||k===FWKEY||k===PMKEY||k===PLKEY||k===MKEY||k===PKEY||k===XKEY||k===AKEY)return !v.length;var S=setByKey(k);return !S||JSON.stringify(v)===S.def;}
   function applyKey(k,v){/* v가 없거나 빈 배열이면 기본값 */
     var ci=cardIx(k);if(ci>=0){cardv[ci]=cardOk(v);if(ci===sel)cdSig="";return;}
     if(k===AKEY){adm=admOk(v);renderMgr();return;}
@@ -1041,6 +1042,7 @@
     if(k===BKEY){bud=Array.isArray(v)?v:[];return;}
     if(k===FWKEY){fwset=Array.isArray(v)?v:[];return;}
     if(k===PMKEY){pms=Array.isArray(v)?v:[];return;}
+    if(k===PLKEY){plist=Array.isArray(v)?v:[];return;}
     if(k===MKEY){memos=Array.isArray(v)?v:[];return;}
     if(k===PKEY){apj=Array.isArray(v)?v:[];rebuildAll();return;}
     if(k===XKEY){xs=Array.isArray(v)?v:[];rebuildAll();return;}
@@ -1134,7 +1136,7 @@
   var usr=null,myId=null,myCol="",canW=null,room=null,peers=[],cmeta={},cOpen=false,pendR=false,myW={},pnames={},pcols={},pask={},lastPres="",whoT=Date.now(),cToastT=null;
   function keyLabel(k){
     var ci=cardIx(k);if(ci>=0)return "사업관리카드 · "+(projects[ci]?projects[ci].n:"");
-    var M={};M[PKEY]="사업 목록";M[XKEY]="관리대장 탭 목록";M[CKEY]="일정 달력";M[NKEY]="탭 이름";M[SKEY]="사업 정보";M[OKEY]="사업 탭 순서";M[UKEY]="관리대장 탭 순서";M[BKEY]="사업비 집행현황 연결";M[FWKEY]="현장 기상 기준";M[PMKEY]="인허가·협의";M[MKEY]="단계 메모";M[DKEY]="제천 세부추진일정";M[WKEY]="시계·날씨 위젯 설정";M[AKEY]="관리자 정보";
+    var M={};M[PKEY]="사업 목록";M[XKEY]="관리대장 탭 목록";M[CKEY]="일정 달력";M[NKEY]="탭 이름";M[SKEY]="사업 정보";M[OKEY]="사업 탭 순서";M[UKEY]="관리대장 탭 순서";M[BKEY]="사업비 집행현황 연결";M[FWKEY]="현장 기상 기준";M[PMKEY]="인허가·협의";M[PLKEY]="인허가 항목 목록";M[MKEY]="단계 메모";M[DKEY]="제천 세부추진일정";M[WKEY]="시계·날씨 위젯 설정";M[AKEY]="관리자 정보";
     if(M[k])return M[k];
     var S=setByKey(k);if(S)return (projects[S.p]?projects[S.p].n+" · ":"")+S.label;
     return "데이터";
@@ -3072,28 +3074,49 @@
   }
   /* 3. 인허가·협의 진행 현황: [{id,p,n,st,d,m}] */
   var PMST=["준비","접수","협의중","보완요청","완료"],PMSUG=["환경영향평가","소규모환경영향평가","교통영향평가","재해영향평가","문화재 지표조사","매장유산 발굴조사","중앙토지수용위원회 협의","산업단지계획 승인","실시계획 인가","개발계획 변경","농지전용 협의","산지전용 협의","도시관리계획 결정","하천점용 허가","도로점용 허가","에너지사용계획 협의","경관심의","건축허가"];
-  var pmEdit="",pmDel="",pmHide=false,pmFil=-2,pmMsg="";
+  var pmEdit="",pmDel="",pmHide=false,pmFil=-2,pmMsg="",pmStF="",pmLm=false;
+  /* 직접 추가한 항목 이름 목록(모든 사업 공통): plist=[문자열] */
+  function plOk(){var o=[];(Array.isArray(plist)?plist:[]).forEach(function(x){if(typeof x==="string"){x=x.trim().slice(0,60);if(x&&o.indexOf(x)<0&&PMSUG.indexOf(x)<0)o.push(x);}});return o;}
+  function plAdd(n){n=String(n||"").trim().slice(0,60);var L=plOk();if(!n||L.indexOf(n)>=0||PMSUG.indexOf(n)>=0)return false;plist=L.concat([n]);put(PLKEY);return true;}
   function pmOk(){return Array.isArray(pms)?pms.filter(function(o){return o&&typeof o.n==="string";}):[];}
   function renderPm(){
     var el=document.getElementById("tc-pm");if(!el)return;
     var L=pmOk(),ord0=order(),cnt={};PMST.forEach(function(s){cnt[s]=0;});L.forEach(function(o){if(cnt[o.st]!=null)cnt[o.st]++;});
     var h='<div class="tc-head"><h2>인허가·협의 진행 현황</h2><span class="tc-btns"><button class="cbtn" type="button" data-pmadd="1" aria-expanded="'+(pmEdit==="new")+'">+ 항목 추가</button></span></div>'+
-      '<div class="pm-sum">'+PMST.map(function(s){return '<span class="pm-st st'+PMST.indexOf(s)+'">'+s+' <b>'+cnt[s]+'</b></span>';}).join("")+'</div>'+
+      '<div class="pm-sum" role="group" aria-label="상태별 보기">'+PMST.map(function(s){return '<button type="button" class="pm-st st'+PMST.indexOf(s)+(pmStF===s?' on':'')+'" data-pmsf="'+s+'" aria-pressed="'+(pmStF===s)+'" title="'+s+' 항목만 보기">'+s+' <b>'+cnt[s]+'</b></button>';}).join("")+'</div>'+
       '<div class="pm-bar"><select data-pmfil="1" aria-label="사업 선택"><option value="-2">전체 사업</option>'+ord0.map(function(i){return '<option value="'+i+'"'+(pmFil===i?" selected":"")+'>'+esc(projects[i].n)+'</option>';}).join("")+'<option value="-1"'+(pmFil===-1?" selected":"")+'>공통</option></select>'+
       '<label class="pm-hide"><input type="checkbox" data-pmhide="1"'+(pmHide?" checked":"")+'> 완료 숨기기</label></div>';
     if(pmMsg)h+='<p class="sp-msg" role="status">'+esc(pmMsg)+'</p>';
-    function form(o){o=o||{p:pmFil>=-1?pmFil:(ord0[0]||0),n:"",st:"준비",d:"",m:""};
-      return '<form class="pm-f" id="pmf" data-id="'+esc(o.id||"")+'"><label><span>사업</span><select name="p"><option value="-1"'+(o.p===-1?" selected":"")+'>공통</option>'+ord0.map(function(i){return '<option value="'+i+'"'+(o.p===i?" selected":"")+'>'+esc(projects[i].n)+'</option>';}).join("")+'</select></label>'+
-        '<label><span>인허가·협의 항목</span><input name="n" list="pm-dl" required maxlength="60" value="'+esc(o.n)+'" placeholder="예: 교통영향평가"></label>'+
+    function form(o){var nw=!o;o=o||{p:pmFil>=-1?pmFil:(ord0[0]||0),n:"",st:pmStF||"준비",d:"",m:""};
+      var PL=plOk(),known=!o.n||PL.indexOf(o.n)>=0||PMSUG.indexOf(o.n)>=0,custom=!known;
+      function opt(x){return '<option value="'+esc(x)+'"'+(x===o.n?" selected":"")+'>'+esc(x)+'</option>';}
+      var psel=nw?'<fieldset class="w2 pm-pj"><legend>사업 (여러 개 고르면 사업마다 같은 항목이 만들어집니다)</legend>'+
+          ord0.map(function(i){return '<label class="ck"><input type="checkbox" name="pp" value="'+i+'"'+(o.p===i?" checked":"")+'> '+esc(projects[i].n)+'</label>';}).join("")+
+          '<label class="ck"><input type="checkbox" name="pp" value="-1"'+(o.p===-1?" checked":"")+'> 공통</label></fieldset>':
+        '<label><span>사업</span><select name="p"><option value="-1"'+(o.p===-1?" selected":"")+'>공통</option>'+ord0.map(function(i){return '<option value="'+i+'"'+(o.p===i?" selected":"")+'>'+esc(projects[i].n)+'</option>';}).join("")+'</select></label>';
+      return '<form class="pm-f" id="pmf" data-id="'+esc(o.id||"")+'">'+psel+
+        '<label><span>인허가·협의 항목</span><select name="ns" data-pmns="1" required><option value=""'+(o.n?"":" selected")+' disabled>항목을 고르세요</option>'+
+          '<option value="__new"'+(custom?" selected":"")+'>＋ 직접 입력 (목록에 없는 항목)</option>'+
+          (PL.length?'<optgroup label="추가한 항목 (모든 사업 공통)">'+PL.map(opt).join("")+'</optgroup>':'')+
+          '<optgroup label="기본 목록">'+PMSUG.map(opt).join("")+'</optgroup></select></label>'+
+        '<label class="pm-new"'+(custom?'':' hidden')+'><span>새 항목 이름</span><input name="n" maxlength="60" value="'+esc(custom?o.n:"")+'" placeholder="예: 군사시설 보호구역 협의"'+(custom?' required':'')+'></label>'+
+        '<label class="ck pm-keep"'+(custom?'':' hidden')+'><input type="checkbox" name="keep" checked> 이 항목을 목록에 저장 (다른 사업에서도 고를 수 있게)</label>'+
         '<label><span>상태</span><select name="st">'+PMST.map(function(s){return '<option'+(s===o.st?" selected":"")+'>'+s+'</option>';}).join("")+'</select></label>'+
         '<label><span>기한·처리일</span><input type="date" name="d" value="'+esc(o.d||"")+'"></label>'+
         '<label class="w2"><span>메모 (기관·담당·보완 내용 등)</span><textarea name="m" rows="2" maxlength="400">'+esc(o.m||"")+'</textarea></label>'+
-        '<div class="btns"><button class="add" type="submit">'+(o.id?"저장":"추가")+'</button><button class="cbtn" type="button" data-pmno="1">취소</button></div>'+
-        '<datalist id="pm-dl">'+PMSUG.map(function(x){return '<option value="'+esc(x)+'">';}).join("")+'</datalist></form>';}
+        '<div class="btns"><button class="add" type="submit">'+(o.id?"저장":"추가")+'</button><button class="cbtn" type="button" data-pmno="1">취소</button>'+
+        '<button class="lnk pm-lmb" type="button" data-pmlm="1" aria-expanded="'+pmLm+'">항목 목록 관리</button></div>'+
+        (pmLm?pmLmBox(PL):'')+'</form>';}
+    function pmLmBox(PL){
+      return '<div class="w2 pm-lm"><b>추가한 항목 목록</b> <span class="tc-meta">모든 사업에서 공통으로 고를 수 있습니다. 기본 목록은 지울 수 없습니다.</span>'+
+        (PL.length?'<ul>'+PL.map(function(x,k){return '<li><span>'+esc(x)+'</span><button class="lnk" type="button" data-pmlrm="'+k+'" aria-label="'+esc(x)+' 목록에서 지우기">지우기</button></li>';}).join("")+'</ul>':'<p class="tc-meta">아직 추가한 항목이 없습니다.</p>')+
+        '<div class="pm-lmadd"><input id="pm-ladd" maxlength="60" placeholder="목록에 넣을 항목 이름"><button class="cbtn" type="button" data-pmladd="1">목록에 추가</button></div></div>';
+    }
     if(pmEdit==="new")h+=form(null);
-    var rows=L.filter(function(o){return (pmFil===-2||o.p===pmFil)&&!(pmHide&&o.st==="완료")&&(o.p<0||ord0.indexOf(o.p)>=0);});
+    var rows=L.filter(function(o){return (pmFil===-2||o.p===pmFil)&&(pmStF?o.st===pmStF:!(pmHide&&o.st==="완료"))&&(o.p<0||ord0.indexOf(o.p)>=0);});
+    if(pmStF)h+='<div class="pm-sfh"><b>\u2018'+pmStF+'\u2019 상태 항목 '+rows.length+'건</b>'+(pmFil!==-2?' <span class="tc-meta">('+(pmFil===-1?"공통":esc(projects[pmFil]?projects[pmFil].n:""))+')</span>':'')+'<button class="lnk" type="button" data-pmsf="">전체 보기</button></div>';
     rows.sort(function(a,b){var ia=a.p<0?99:ord0.indexOf(a.p),ib=b.p<0?99:ord0.indexOf(b.p);if(ia!==ib)return ia-ib;var da=a.st==="완료"?1:0,db2=b.st==="완료"?1:0;if(da!==db2)return da-db2;return (a.d||"9")<(b.d||"9")?-1:1;});
-    if(!rows.length)h+='<p class="tc-empty">'+(L.length?"조건에 맞는 항목이 없습니다.":"등록된 인허가·협의 항목이 없습니다. '+ 항목 추가'로 사업별 인허가·협의를 넣으세요.")+'</p>';
+    if(!rows.length)h+='<p class="tc-empty">'+(pmStF?"\u2018"+pmStF+"\u2019 상태인 항목이 없습니다.":L.length?"조건에 맞는 항목이 없습니다.":"등록된 인허가·협의 항목이 없습니다. '+ 항목 추가'로 사업별 인허가·협의를 넣으세요.")+'</p>';
     else h+='<ul class="pm-list">'+rows.map(function(o){
       if(pmEdit===o.id)return '<li class="pm-ed">'+form(o)+'</li>';
       var n=o.d?Math.round((d(o.d)-today)/864e5):null,dd="";
@@ -3102,24 +3125,38 @@
         '<div class="tc-meta">'+(dd?dd:'기한 없음')+(o.m?' · '+esc(o.m):'')+'</div>'+
         '<div class="pm-ops">'+(pmDel===o.id?'<b>삭제할까요?</b><button class="warn" type="button" data-pmdelok="'+esc(o.id)+'">삭제</button><button class="cbtn" type="button" data-pmno="1">취소</button>':
           '<select data-pmst="'+esc(o.id)+'" aria-label="상태 바꾸기">'+PMST.map(function(s){return '<option'+(s===o.st?" selected":"")+'>'+s+'</option>';}).join("")+'</select><button class="lnk" type="button" data-pmed="'+esc(o.id)+'">수정</button><button class="lnk" type="button" data-pmdel="'+esc(o.id)+'">삭제</button>')+'</div></li>';}).join("")+'</ul>';
-    h+='<p class="tc-note">상태 목록에서 바로 바꿀 수 있고, 함께 쓰는 사람에게도 같이 보입니다. 기한이 15일 이내면 주황, 지나면 빨강으로 표시합니다.</p>';
+    h+='<p class="tc-note">위의 준비·접수·협의중·보완요청·완료를 누르면 그 상태의 항목만 모아 봅니다. 상태 목록에서 바로 바꿀 수 있고, 함께 쓰는 사람에게도 같이 보입니다. 기한이 15일 이내면 주황, 지나면 빨강으로 표시합니다.</p>';
     el.innerHTML=h;
   }
-  function pmPut(L,msg){pms=L;pmEdit="";pmDel="";pmMsg=msg||"";put(PMKEY);renderPm();}
+  /* 목록 관리처럼 폼을 다시 그릴 때 입력 중인 값 유지 */
+  var pmFv=null;
+  function pmFormVals(f){if(!f)return null;var o={};Array.prototype.forEach.call(f.elements,function(x){if(!x.name)return;if(x.type==="checkbox"){(o[x.name]=o[x.name]||[]).push(x.checked);}else o[x.name]=x.value;});return o;}
+  function pmKeepForm(){pmFv=pmFormVals(document.getElementById("pmf"));}
+  function pmFormBack(v){v=v||pmFv;pmFv=null;var f=document.getElementById("pmf");if(!f||!v)return;var ci={};
+    Array.prototype.forEach.call(f.elements,function(x){if(!x.name||v[x.name]==null)return;if(x.type==="checkbox"){var k=ci[x.name]=(ci[x.name]||0);if(v[x.name][k]!=null)x.checked=v[x.name][k];ci[x.name]++;}else if(x.tagName!=="BUTTON"){if(x.tagName==="SELECT"&&!Array.prototype.some.call(x.options,function(op){return op.value===v[x.name];}))return;x.value=v[x.name];}});
+    var ns=f.elements.ns;if(ns){var nw=ns.value==="__new",nl=f.querySelector(".pm-new"),kl=f.querySelector(".pm-keep");if(nl){nl.hidden=!nw;nl.querySelector("input").required=nw;}if(kl)kl.hidden=!nw;}}
+  function pmPut(L,msg){pms=L;pmLm=false;pmEdit="";pmDel="";pmMsg=msg||"";put(PMKEY);renderPm();}
   document.addEventListener("click",function(e){
     var t;
     if(e.target.closest("[data-fwref]")){fwRefresh();return;}
     if(e.target.closest("[data-fwset]")){fwOpen=!fwOpen;renderFw();return;}
     if(e.target.closest("[data-fwdef]")){fwset=[];put(FWKEY);fwOpen=false;renderFw();return;}
-    if(e.target.closest("[data-pmadd]")){pmEdit=pmEdit==="new"?"":"new";pmDel="";pmMsg="";renderPm();var n=document.querySelector("#pmf input[name=n]");if(n)n.focus();return;}
-    if(e.target.closest("[data-pmno]")){pmEdit="";pmDel="";renderPm();return;}
-    if((t=e.target.closest("[data-pmed]"))){pmEdit=t.getAttribute("data-pmed");pmDel="";pmMsg="";renderPm();return;}
+    if(e.target.closest("[data-pmadd]")){pmEdit=pmEdit==="new"?"":"new";pmLm=false;pmDel="";pmMsg="";renderPm();var n=document.querySelector("#pmf select[name=ns]");if(n)n.focus();return;}
+    if((t=e.target.closest("[data-pmsf]"))){var sf=t.getAttribute("data-pmsf");pmStF=pmStF===sf?"":sf;renderPm();return;}
+    if(e.target.closest("[data-pmlm]")){pmKeepForm();pmLm=!pmLm;renderPm();pmFormBack();return;}
+    if((t=e.target.closest("[data-pmlrm]"))){pmKeepForm();var L0=plOk();L0.splice(+t.getAttribute("data-pmlrm"),1);plist=L0;put(PLKEY);renderPm();pmFormBack();return;}
+    if(e.target.closest("[data-pmladd]")){var li=document.getElementById("pm-ladd"),nv=li?li.value.trim():"";if(!nv)return;pmKeepForm();
+      var ok=plAdd(nv);pmMsg=ok?"\u2018"+nv.slice(0,60)+"\u2019을(를) 목록에 추가했습니다.":"이미 목록에 있는 항목입니다.";renderPm();pmFormBack();return;}
+    if(e.target.closest("[data-pmno]")){pmLm=false;pmEdit="";pmDel="";renderPm();return;}
+    if((t=e.target.closest("[data-pmed]"))){pmLm=false;pmEdit=t.getAttribute("data-pmed");pmDel="";pmMsg="";renderPm();return;}
     if((t=e.target.closest("[data-pmdel]"))){pmDel=t.getAttribute("data-pmdel");renderPm();return;}
     if((t=e.target.closest("[data-pmdelok]"))){var id=t.getAttribute("data-pmdelok");pmPut(pmOk().filter(function(o){return o.id!==id;}),"삭제했습니다.");return;}
   });
   document.addEventListener("change",function(e){
     var t=e.target;if(!t||!t.closest)return;
     if(t.closest("[data-pmfil]")){pmFil=+t.value;renderPm();return;}
+    if(t.closest("[data-pmns]")){var f0=t.form,nw=t.value==="__new",nl=f0.querySelector(".pm-new"),kl=f0.querySelector(".pm-keep");
+      if(nl){nl.hidden=!nw;nl.querySelector("input").required=nw;if(nw)nl.querySelector("input").focus();}if(kl)kl.hidden=!nw;return;}
     if(t.closest("[data-pmhide]")){pmHide=t.checked;renderPm();return;}
     var s=t.closest("[data-pmst]");if(s){var id=s.getAttribute("data-pmst");pmPut(pmOk().map(function(o){return o.id===id?Object.assign({},o,{st:s.value}):o;}));}
   });
@@ -3127,10 +3164,14 @@
     var f=e.target;
     if(f.id==="fwf"){e.preventDefault();var o={};Object.keys(FWD).forEach(function(k){var v=f.elements[k]?+f.elements[k].value:NaN;if(isFinite(v)&&f.elements[k].value!=="")o[k]=v;});
       fwset=JSON.stringify(Object.assign({},FWD,o))===JSON.stringify(FWD)?[]:[o];put(FWKEY);fwOpen=false;renderFw();return;}
-    if(f.id==="pmf"){e.preventDefault();var n=f.elements.n.value.trim();if(!n)return;
-      var id=f.getAttribute("data-id"),o2={id:id||newId("pm"),p:+f.elements.p.value,n:n.slice(0,60),st:PMST.indexOf(f.elements.st.value)>=0?f.elements.st.value:"준비",d:/^\d{4}-\d{2}-\d{2}$/.test(f.elements.d.value)?f.elements.d.value:"",m:f.elements.m.value.trim().slice(0,400)};
-      var L=pmOk();if(id)L=L.map(function(o){return o.id===id?o2:o;});else L=L.concat([o2]);
-      pmPut(L,id?"저장했습니다.":"추가했습니다.");return;}
+    if(f.id==="pmf"){e.preventDefault();var ns=f.elements.ns.value,isNew=ns==="__new",n=(isNew?f.elements.n.value:ns).trim().slice(0,60);
+      if(!n){pmMsg=isNew?"새 항목 이름을 입력하세요.":"항목을 고르세요.";renderPm();return;}
+      var id=f.getAttribute("data-id"),base={n:n,st:PMST.indexOf(f.elements.st.value)>=0?f.elements.st.value:"준비",d:/^\d{4}-\d{2}-\d{2}$/.test(f.elements.d.value)?f.elements.d.value:"",m:f.elements.m.value.trim().slice(0,400)};
+      var pp=id?[+f.elements.p.value]:Array.prototype.filter.call(f.querySelectorAll("input[name=pp]"),function(x){return x.checked;}).map(function(x){return +x.value;});
+      if(!pp.length){pmMsg="사업을 하나 이상 고르세요.";var keep=pmFormVals(f);renderPm();pmFormBack(keep);return;}
+      var saved=isNew&&f.elements.keep&&f.elements.keep.checked&&plAdd(n);
+      var L=pmOk();if(id)L=L.map(function(o){return o.id===id?Object.assign({id:id,p:pp[0]},base):o;});else L=L.concat(pp.map(function(pi){return Object.assign({id:newId("pm"),p:pi},base);}));
+      pmPut(L,(id?"저장했습니다.":(pp.length>1?pp.length+"개 사업에 추가했습니다.":"추가했습니다."))+(saved?" \u2018"+n+"\u2019은(는) 항목 목록에도 저장했습니다.":""));return;}
   });
   /* 4. 설계변경 요약: 설계변경 탭의 계약별 최초 → 최종(공사+자재) */
   function dcTot(v){return v?((+v.ca||0)+(+v.ma||0)):0;}
