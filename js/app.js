@@ -2966,23 +2966,38 @@
       R.push({p:p,S:S,c:c,n:V.length-1,a0:a0,a1:a1,df:a1-a0,pc:a0?Math.round((a1-a0)/a0*1000)/10:null});});});});
     return R;
   }
+  /* 전체 화면 사업 카드(한눈에 보기) */
+  function ovCard(x){
+    var p=x.p,i=x.i,pl=p.g>=GDONE?100:planned(p),isLate=p.g<GDONE&&pl-p.p>=10;
+    var seg=STAGES.map(function(sn,k){var m=memoOf(i,sn),op=memoOpen&&memoOpen.p===i&&memoOpen.s===sn;
+      return '<li class="'+(k<p.g?'done':(k===p.g?'cur':''))+(m?' has-memo':'')+(op?' open':'')+'" data-stm="'+i+':'+k+'" role="button" tabindex="0" aria-expanded="'+op+'" title="'+esc(m?sn+' 메모: '+m.t.slice(0,200):sn+' 단계 (눌러서 메모)')+'"><span class="sr">'+sn+'</span></li>';}).join("");
+    var per=p.mt||(p.s.replace(/-/g,".")+" ~ "+p.e.replace(/-/g,"."));
+    return '<div class="proj ov" data-c="'+p.c+'">'+
+      '<div class="ov-top"><button class="proj-name link" data-p="'+i+'">'+esc(p.n)+'</button><span class="pct">'+p.p+'<small>%</small></span></div>'+
+      '<div class="ov-st">'+(isLate?'<span class="tag late">지연</span>':'')+'<label class="stg-l"><span class="sr">'+esc(p.n)+' 현재 단계</span><select class="stg-sel'+(p.g>=GDONE?' fin':'')+'" data-stg="'+i+'" title="현재 추진 단계 선택">'+GOPTS.map(function(sn,k){return '<option value="'+k+'"'+(k===p.g?' selected':'')+'>'+esc(sn)+'</option>';}).join("")+'</select></label>'+'</div>'+
+      '<div class="bar" role="img" aria-label="진행률 '+p.p+'%, 계획 '+pl+'%"><i class="'+(isLate?'late':'')+'" style="width:'+p.p+'%"></i><u style="left:'+pl+'%"></u></div>'+
+      '<ol class="stages seg" aria-label="추진 단계">'+seg+'</ol>'+
+      '<div class="ov-per" title="'+esc(per)+'">'+esc(per)+'</div>'+
+      (p.g===GSIG?'<div class="ov-cp"><label>공정률 <input type="number" data-cp="'+i+'" min="0" max="100" step="0.01" value="'+(cpOk(p.cp)?p.cp:"")+'" placeholder="-" aria-label="'+esc(p.n)+' 공사 공정률(%)">%</label>'+(function(){var r=cpRef(i);return r!=null?'<span>· 기성 '+r+'%</span>':'';})()+'</div>':'')+
+      memoPanel(i)+pjMini(i)+'</div>';
+  }
   function pjMini(i){
     var L=pmOk().filter(function(o){return o.p===i;}),on=L.filter(function(o){return o.st!=="완료";});
     on.sort(function(a,b){return (a.d||"9")<(b.d||"9")?-1:1;});
     var nb=on.filter(function(o){return o.st==="보완요청";}).length,nd=L.length-on.length;
-    var h='<div class="pj-x" data-pjx="'+i+'">';
-    h+='<button type="button" class="pjx" data-pjgo="pm:'+i+'"><b>인허가·협의</b><span class="pjx-s">'+(L.length?'진행 '+on.length+(nb?' · <em class="late">보완 '+nb+'</em>':'')+' · 완료 '+nd:'등록 없음')+'</span>'+
-      (on.length?'<span class="pjx-l">'+on.slice(0,2).map(function(o){var n=o.d?Math.round((d(o.d)-today)/864e5):null;
-        return '<span>'+esc(o.n)+' <i class="pm-st st'+PMST.indexOf(o.st)+'">'+esc(o.st)+'</i>'+(n!=null?' <em class="'+(n<0?"late":(n<15?"soon":""))+'">'+(n===0?"D-day":(n>0?"D-"+n:"D+"+(-n)))+'</em>':'')+'</span>';}).join("")+(on.length>2?'<span class="pjx-m">외 '+(on.length-2)+'건</span>':'')+'</span>':'')+'</button>';
-    var R=dcAll().filter(function(r){return r.p===i;}),a0=0,a1=0;R.forEach(function(r){a0+=r.a0;a1+=r.a1;});
-    h+='<button type="button" class="pjx" data-pjgo="dc:'+i+'"><b>설계변경</b><span class="pjx-s">'+(R.length?R.length+'건 · <em class="'+(a1-a0>0?"up":(a1-a0<0?"dn":""))+'">'+(a1-a0>0?"+":(a1-a0<0?"△":""))+eok(Math.abs(a1-a0))+(a0?' ('+(a1-a0>0?"+":"")+(Math.round((a1-a0)/a0*1000)/10)+'%)':'')+'</em>':'입력 없음')+'</span></button>';
+    var nn=on.filter(function(o){return o.d;})[0],dd=nn?Math.round((d(nn.d)-today)/864e5):null;
+    function row(k,lab,val,ttl){return '<button type="button" class="ovr'+(k==="fw"?' wrap':'')+'" data-pjgo="'+k+':'+i+'" title="'+esc(ttl||"")+'"><span class="ovl">'+lab+'</span><span class="ovv">'+val+'</span></button>';}
+    var h='<div class="ov-x" data-pjx="'+i+'">';
+    h+=row("pm","인허가",L.length?(on.length?'진행 <b>'+on.length+'</b>'+(nb?' · <em class="late">보완 '+nb+'</em>':'')+(dd!=null?' · <em class="'+(dd<0?"late":(dd<15?"soon":""))+'">'+(dd===0?"D-day":(dd>0?"D-"+dd:"D+"+(-dd)))+'</em>':''):'<span class="ok">모두 완료</span>')+(nd&&on.length?' <span class="mu">완료 '+nd+'</span>':''):'<span class="mu">-</span>',
+      on.map(function(o){return o.n+" ("+o.st+(o.d?", "+o.d:"")+")";}).join("\n"));
+    var R=dcAll().filter(function(r){return r.p===i;}),a0=0,a1=0;R.forEach(function(r){a0+=r.a0;a1+=r.a1;});var df=a1-a0;
+    h+=row("dc","설계변경",R.length?'<em class="'+(df>0?"up":(df<0?"dn":""))+'">'+(df>0?"+":(df<0?"△":""))+eok(Math.abs(df))+'</em>'+(a0?' <span class="mu">'+(df>0?"+":"")+(Math.round(df/a0*1000)/10)+'%</span>':'')+' <span class="mu">'+R.length+'건</span>':'<span class="mu">-</span>');
     var c=pjCity(i),S=fwS(),t0=todayIso(),t1=iso(new Date(today.getFullYear(),today.getMonth(),today.getDate()+1));
-    function day(dd){return fwData&&c?fwData.days.filter(function(q){return q.c===c&&q.d===dd;})[0]:null;}
+    function day(q){return fwData&&c?fwData.days.filter(function(z){return z.c===c&&z.d===q;})[0]:null;}
     var x0=day(t0),x1=day(t1);
-    function tags(x){var w=fwWarn(x,S);return w.length?w.map(function(q){return '<i class="fw-tag" title="'+esc(q[1])+'">'+q[0]+'</i>';}).join(""):'<i class="fw-ok">작업 가능</i>';}
-    h+='<button type="button" class="pjx" data-pjgo="fw:'+i+'"><b>현장 기상'+(c?' · '+c:'')+'</b>'+
-      (!c?'<span class="pjx-s">지역 미지정</span>':(!x0&&!x1?'<span class="pjx-s">예보 없음</span>':
-        '<span class="pjx-w">'+(x0?'<span>오늘 '+esc(x0.sky||"")+(x0.tmin!=null?' '+x0.tmin+'/'+(x0.tmax!=null?x0.tmax:"?")+'℃':'')+' '+tags(x0)+'</span>':'')+(x1?'<span>내일 '+esc(x1.sky||"")+' '+tags(x1)+'</span>':'')+'</span>'))+'</button>';
+    function tg(x,lb){var w=fwWarn(x,S);return '<span class="ovg"><span class="mu">'+lb+'</span> '+(w.length?w.map(function(q){return '<i class="fw-tag">'+q[0]+'</i>';}).join(""):'<i class="fw-ok">양호</i>')+'</span>';}
+    h+=row("fw","기상"+(c?'<span class="mu"> '+c+'</span>':''),!c?'<span class="mu">-</span>':(!x0&&!x1?'<span class="mu">예보 없음</span>':(x0?tg(x0,"오늘"):"")+(x1?' '+tg(x1,"내일"):"")),
+      [x0,x1].filter(Boolean).map(function(x){return x.d+" "+(x.sky||"")+" "+(x.tmin!=null?x.tmin:"?")+"/"+(x.tmax!=null?x.tmax:"?")+"℃"+(x.pop!=null?" 강수 "+x.pop+"%":"");}).join("\n"));
     return h+'</div>';
   }
   function pjMiniUpd(){if(sel>=0)return;document.querySelectorAll("[data-pjx]").forEach(function(el){var i=+el.getAttribute("data-pjx");el.outerHTML=pjMini(i);});}
@@ -3193,6 +3208,7 @@
 
     memoKeep();
     document.getElementById("projects").innerHTML=P.map(function(x){
+      if(sel<0)return ovCard(x);
       var p=x.p,pl=p.g>=GDONE?100:planned(p),isLate=p.g<GDONE&&pl-p.p>=10;
       var dots=STAGES.map(function(s,k){var m=memoOf(x.i,s),op=memoOpen&&memoOpen.p===x.i&&memoOpen.s===s;
         return '<li class="'+(k<p.g?'done':(k===p.g?'cur':''))+(m?' has-memo':'')+(op?' open':'')+'" data-stm="'+x.i+':'+k+'" role="button" tabindex="0" aria-expanded="'+op+'" title="'+esc(m?s+' 메모: '+m.t.slice(0,200):s+' 단계 메모 쓰기')+'">'+s+'</li>';}).join("");
@@ -3201,7 +3217,7 @@
         '<div class="meta">'+esc(p.mt||(p.s.replace(/-/g,".")+" ~ "+p.e.replace(/-/g,".")))+'</div>'+
         '<div class="bar" role="img" aria-label="진행률 '+p.p+'%, 계획 '+pl+'%"><i class="'+(isLate?'late':'')+'" style="width:'+p.p+'%"></i><u style="left:'+pl+'%"></u></div>'+
         (p.g===GSIG?'<div class="cpw"><label>공사 공정률 <input type="number" data-cp="'+x.i+'" min="0" max="100" step="0.01" value="'+(cpOk(p.cp)?p.cp:"")+'" placeholder="미입력" aria-label="'+esc(p.n)+' 공사 공정률(%)"> %</label>'+(function(){var r=cpRef(x.i);return r!=null?'<span>참고: 공사 기성률 '+r+'%</span>':'';})()+(cpOk(p.cp)?'':'<span>미입력 시 시공 비중의 절반으로 계산</span>')+'</div>':'')+
-        '<ol class="stages">'+dots+'</ol>'+memoPanel(x.i)+(sel<0?pjMini(x.i):'')+'</div>';
+        '<ol class="stages">'+dots+'</ol>'+memoPanel(x.i)+'</div>';
     }).join("");
     document.getElementById("projects").classList.toggle("memo-open",!!memoOpen);
 
