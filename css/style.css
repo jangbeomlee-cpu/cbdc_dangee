@@ -943,3 +943,11 @@ button.pm-st.on{outline:2px solid var(--accent);outline-offset:1px;font-weight:7
 .dct .dc-ph{color:var(--sub)}
 .dct td .dc-m{white-space:normal}
 .dcf .dc-rtl{display:grid;gap:3px;grid-column:1/-1}.dcf .dc-rtl>span{color:var(--sub)}
+/* 전체 사업: 사업비 집행현황 (2026-12) */
+.tc-head .ba-x{margin-left:auto}
+.ba-t th .lnk{font-weight:700;color:var(--ink);text-decoration:none}
+.ba-t th .lnk:hover{text-decoration:underline}
+.ba-t tr.ba-s td{background:var(--surface2);color:var(--sub)}
+.ba-t tr.ba-s td:first-child{padding-left:34px}
+.ba-t tr.ba-s .lnk{color:var(--accent)}
+.ba-t tr.ba-s small{font-size:15px}

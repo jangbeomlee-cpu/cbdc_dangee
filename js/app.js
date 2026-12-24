@@ -620,10 +620,10 @@
     return L.map(function(S,k){return {S:S,k:pos[S.id]!=null?pos[S.id]:r.o.length+k};}).sort(function(a,b){return a.k-b.k;}).map(function(x){return x.S;});
   }
   /* 전체 사업 하위 탭(사업 현황 뒤) 순서: uord의 {p:-1,o:[...]} */
-  var ALLSUB=["exp","pay","pm","dc","fw"];
+  var ALLSUB=["exp","bud","pm","dc","fw"];
   function allSubs(){
     var r=(Array.isArray(uord)?uord:[]).filter(function(x){return x&&x.p===-1&&Array.isArray(x.o);})[0];if(!r)return ALLSUB.slice();
-    var o=r.o.filter(function(id,k){return ALLSUB.indexOf(id)>=0&&r.o.indexOf(id)===k;});
+    var ro=r.o.map(function(id){return id==="pay"?"bud":id;}),o=ro.filter(function(id,k){return ALLSUB.indexOf(id)>=0&&ro.indexOf(id)===k;});
     return o.concat(ALLSUB.filter(function(id){return o.indexOf(id)<0;}));
   }
   function subIds(p){return p<0?allSubs():setsOf(p).map(function(S){return S.id;});}
@@ -3013,13 +3013,13 @@
     }catch(e){newsSt="fb";renderNews();}
   }
 
-  /* ===== 총괄 화면 업무 도구 (2026-12): 기성·지급 예정 / 현장 작업 기상 / 인허가·협의 / 설계변경 요약 ===== */
-  /* 전체 사업 하위 탭: 업무 도구(기성·지급 예정 / 인허가·협의 / 설계변경 요약 / 현장 작업 기상) */
-  var TTABS=[["pay","기성·지급 예정"],["pm","인허가·협의"],["dc","설계변경 요약"],["fw","현장 작업 기상"]];
+  /* ===== 총괄 화면 업무 도구 (2026-12): 사업비 집행현황 / 현장 작업 기상 / 인허가·협의 / 설계변경 요약 ===== */
+  /* 전체 사업 하위 탭: 업무 도구(사업비 집행현황 / 인허가·협의 / 설계변경 요약 / 현장 작업 기상) */
+  var TTABS=[["bud","사업비 집행현황"],["pm","인허가·협의"],["dc","설계변경 요약"],["fw","현장 작업 기상"]];
   function isTool(u){return TTABS.some(function(t){return t[0]===u;});}
   function renderTools(){
     TTABS.forEach(function(t){var c=document.getElementById("tc-"+t[0]);if(c)c.hidden=sub!==t[0];});
-    ({pay:renderPay,pm:renderPm,dc:renderDcSum,fw:renderFw})[sub]();
+    ({bud:renderBudAll,pm:renderPm,dc:renderDcSum,fw:renderFw})[sub]();
   }
   function dcAll(){
     var R=[];order().forEach(function(p){SETS.forEach(function(S){if(S.p!==p||S.hd!=="설계변경")return;(S.data||[]).forEach(function(c){
@@ -3032,27 +3032,40 @@
 
   function tPj(p){return p>=0&&projects[p]?'<span class="tpj" style="--pc:var(--c'+projects[p].c+')">'+esc(projects[p].n)+'</span>':'<span class="tpj">공통</span>';}
   function ymd(x){return iso(x);}
-  /* 1. 기성·지급 예정: 진행중 계약 중 이번 달·다음 달에 종료(준공) 예정인 것 + 이번 달 지급 실적 */
-  function renderPay(){
-    var el=document.getElementById("tc-pay");if(!el)return;
-    var y=today.getFullYear(),m=today.getMonth(),m0=ymd(new Date(y,m,1)),m2=ymd(new Date(y,m+2,0)),ym=m0.slice(0,7);
-    var due=[],paid=0,pn=0,ord0=order();
-    SETS.forEach(function(S){if(!budHd(S.hd)||ord0.indexOf(S.p)<0)return;(S.data||[]).forEach(function(c){
-      if(!c||!c.n)return;
-      (Array.isArray(c.py)?c.py:[]).forEach(function(q){if(q&&String(q.d||"").slice(0,7)===ym){paid+=+q.am||0;pn++;}});
-      if(c.st==="준공"||c.st==="정지"||!c.e||c.e<m0||c.e>m2)return;
-      var a=(+c.a||0)+(+c.fee||0);due.push({c:c,S:S,a:a,r:rt(c),left:a-gv(c)});});});
-    due.sort(function(a,b){return a.c.e<b.c.e?-1:(a.c.e>b.c.e?1:0);});
-    var rem=0;due.forEach(function(x){rem+=Math.max(0,x.left);});
-    var h='<div class="tc-head"><h2>기성·지급 예정</h2><span class="tc-sub">'+(m+1)+'월·'+((m+1)%12+1)+'월 준공 예정 계약</span></div>'+
-      '<div class="tc-kpi"><div><b>'+due.length+'건</b><span>준공 예정</span></div><div><b title="'+won(rem)+'원">'+eok(rem)+'</b><span>남은 잔액</span></div><div><b title="'+won(paid)+'원">'+eok(paid)+'</b><span>이번 달 지급 '+pn+'건</span></div></div>';
-    h+=due.length?'<ul class="tc-list">'+due.map(function(x){var n=Math.round((d(x.c.e)-today)/864e5),c=x.c;
-      return '<li><button type="button" class="tc-go" data-go="'+x.S.p+':'+esc(x.S.id)+'">'+tPj(x.S.p)+'<b>'+esc(c.n)+'</b>'+
-        '<span class="tc-meta">'+esc(x.S.label)+' · 종료 '+esc(c.e.replace(/-/g,"."))+' <em class="'+(n<0?"late":(n<15?"soon":""))+'">'+(n===0?"D-day":(n>0?"D-"+n:"D+"+(-n)))+'</em> · 지급률 '+(Math.round(x.r*10)/10)+'% · 잔액 '+eok(Math.max(0,x.left))+'</span></button></li>';}).join("")+'</ul>'
-      :'<p class="tc-empty">이번 달·다음 달에 종료 예정인 진행 중 계약이 없습니다.</p>';
-    h+='<p class="tc-note">관리탭(용역관리·조성공사·공사관리·관급자재)의 진행중 계약 중 종료일이 '+(m+1)+'월 1일~'+((m+1)%12+1)+'월 말인 것입니다. 준공검사·준공금 청구를 미리 챙기세요. 누르면 그 관리탭으로 갑니다.</p>';
+  /* 1. 사업비 집행현황(전 사업): 사업마다 budRows(p)(각 사업의 연결 선택 그대로)를 구분별로 모아 한 표로 */
+  var budAllX=false;
+  function renderBudAll(){
+    var el=document.getElementById("tc-bud");if(!el)return;
+    function pct(a,b){return b>0?Math.round(a/b*1000)/10:0;}
+    function amt(n){return '<span title="'+won(n)+'원">'+eok(n)+'</span>';}
+    function q(x,a,col){var v=pct(x,a);return '<td><div class="bud-q"><div class="bar"><i style="width:'+Math.min(100,v)+'%'+(col?';--pc:'+col:'')+'"></i></div><span>'+v+'%</span></div></td>';}
+    var P=order().map(function(p){var R=budRows(p),A=0,X=0,N=0;R.forEach(function(G){A+=G.a;X+=G.x;N+=G.cnt;});return {p:p,R:R,a:A,x:X,n:N};});
+    var gi=BUDG.map(function(g,k){return k;}).filter(function(k){return P.some(function(o){return o.R[k].t.length;});});
+    var T={a:0,x:0,n:0,g:BUDG.map(function(){return 0;})};P.forEach(function(o){T.a+=o.a;T.x+=o.x;T.n+=o.n;o.R.forEach(function(G,k){T.g[k]+=G.a;});});
+    var h='<div class="tc-head"><h2>사업비 구성 및 집행현황 (전 사업)</h2><span class="tc-sub">'+P.length+'개 사업 · 관리탭 계약 '+T.n+'건</span>'+
+      '<button class="cbtn ba-x" type="button" data-budallx="1" aria-expanded="'+budAllX+'">'+(budAllX?"관리탭별 접기":"관리탭별로 펼치기")+'</button></div>';
+    h+='<div class="svc-kpis"><div><b title="'+won(T.a)+'원">'+eok(T.a)+'</b><span>총사업비 합계 (계약금액)</span></div><div><b title="'+won(T.x)+'원">'+eok(T.x)+'</b><span>집행금액 (총 지급액)</span></div>'+
+      '<div><b>'+pct(T.x,T.a)+'%</b><span>집행률</span></div><div><b title="'+won(T.a-T.x)+'원"'+(T.a-T.x<0?' class="neg"':'')+'>'+eok(T.a-T.x)+'</b><span>잔액</span></div></div>';
+    /* 사업별 총사업비 비중 막대 */
+    h+='<div class="bud-mix" role="img" aria-label="사업별 사업비 비중">'+(T.a>0?P.filter(function(o){return o.a>0;}).map(function(o){return '<i style="width:'+pct(o.a,T.a)+'%;background:var(--c'+projects[o.p].c+')" title="'+esc(projects[o.p].n)+' '+pct(o.a,T.a)+'%"></i>';}).join(""):'<i class="none"></i>')+'</div>'+
+      '<ul class="bud-leg">'+P.map(function(o){return '<li><i style="background:var(--c'+projects[o.p].c+')"></i>'+esc(projects[o.p].n)+' '+pct(o.a,T.a)+'%</li>';}).join("")+'</ul>';
+    h+='<div class="svc-wrap"><table class="bud-t ba-t"><thead><tr><th>사업</th>'+gi.map(function(k){return '<th class="num"><i class="dot" style="background:'+BUDG[k][2]+'"></i>'+BUDG[k][0]+'</th>';}).join("")+
+      '<th class="num">총사업비</th><th class="num">비중</th><th class="num">집행금액</th><th>집행률</th><th class="num">잔액</th></tr></thead><tbody>'+
+      P.map(function(o){var pc='var(--c'+projects[o.p].c+')';
+        var r='<tr class="ba-p"><th scope="row"><button class="lnk" type="button" data-go="'+o.p+':main" title="이 사업의 사업 현황으로 이동"><i class="dot" style="background:'+pc+'"></i>'+esc(projects[o.p].n)+'</button></th>'+
+          gi.map(function(k){var G=o.R[k];return '<td class="num">'+(G.t.length?amt(G.a):'<span class="sub">-</span>')+'</td>';}).join("")+
+          '<td class="num"><b>'+amt(o.a)+'</b></td><td class="num">'+pct(o.a,T.a)+'%</td><td class="num">'+amt(o.x)+'</td>'+q(o.x,o.a,pc)+'<td class="num'+(o.a-o.x<0?' neg':'')+'">'+amt(o.a-o.x)+'</td></tr>';
+        if(budAllX)o.R.forEach(function(G,k){G.t.forEach(function(t){if(!t.cnt)return;
+          r+='<tr class="ba-s"><td><button class="lnk" type="button" data-go="'+o.p+':'+esc(t.S.id)+'">'+esc(t.S.label)+'</button> <small class="sub">'+t.cnt+'건</small></td>'+
+            gi.map(function(j){return '<td class="num">'+(j===k?amt(t.a):'')+'</td>';}).join("")+
+            '<td class="num">'+amt(t.a)+'</td><td></td><td class="num">'+amt(t.x)+'</td>'+q(t.x,t.a,G.col)+'<td class="num'+(t.a-t.x<0?' neg':'')+'">'+amt(t.a-t.x)+'</td></tr>';});});
+        return r;}).join("")+
+      '</tbody><tfoot><tr><th scope="row">합계</th>'+gi.map(function(k){return '<td class="num">'+amt(T.g[k])+'</td>';}).join("")+
+      '<td class="num">'+amt(T.a)+'</td><td class="num">'+(T.a>0?"100%":"0%")+'</td><td class="num">'+amt(T.x)+'</td>'+q(T.x,T.a)+'<td class="num'+(T.a-T.x<0?' neg':'')+'">'+amt(T.a-T.x)+'</td></tr></tfoot></table></div>';
+    h+='<p class="tc-note">각 사업의 사업 현황에 있는 ‘사업비 구성 및 집행현황’을 모두 모은 표입니다. 어떤 관리탭을 넣을지는 사업마다 ‘연결할 관리탭 선택’ 설정을 그대로 따릅니다. 관급자재 계약금액은 조달수수료 포함, 집행금액은 각 계약의 총 지급액입니다. 사업 이름을 누르면 그 사업 현황으로, 펼친 관리탭 이름을 누르면 그 관리탭으로 갑니다. 금액에 마우스를 올리면 원 단위가 보입니다.</p>';
     el.innerHTML=h;
   }
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-budallx]")){budAllX=!budAllX;renderBudAll();}});
   /* 2. 현장 작업 기상 체크: sample(웹 검색)으로 4개 지역 오늘·내일 예보 → widget/fieldwx */
   var FWC=[["제천",[0]],["음성",[1]],["보은",[2,3]],["청주",[4]]];
   var FWD={r:5,pp:60,w:10,hot:33,cold:-12,cc:4};
