@@ -3106,31 +3106,45 @@
     if(x.tmin!=null&&x.tmin<=S.cold)w.push(["한파","동파·한랭질환 주의"]);
     if(x.tmax!=null&&x.tmin!=null&&(x.tmax+x.tmin)/2<=S.cc)w.push(["한중","콘크리트 보온 양생 관리"]);
     return w;}
+  /* 총괄 도구 탭 공통 머리(2026-12, 사업비 집행현황과 같은 남색 머리) */
+  function txHero(eye,title,desc,stats,btns){
+    return '<header class="ba-hero tx-hero"><div class="ba-h1"><span class="ba-eye">'+eye+'</span><h2>'+title+'</h2>'+(desc?'<p>'+desc+'</p>':'')+'</div>'+
+      '<dl class="tx-st">'+stats.map(function(x){return '<div'+(x[2]?' class="'+x[2]+'"':'')+'><dt>'+x[0]+'</dt><dd>'+x[1]+'</dd></div>';}).join("")+'</dl>'+(btns?'<div class="tx-btns">'+btns+'</div>':'')+'</header>';
+  }
+  function fwIco(t){t=String(t||"");return /눈/.test(t)?"❄":/비|소나기|뇌우/.test(t)?"☂":/흐림|흐리/.test(t)?"☁":/구름/.test(t)?"⛅":/맑/.test(t)?"☀":"·";}
   function renderFw(){
     var el=document.getElementById("tc-fw");if(!el)return;
     var S=fwS(),t0=todayIso(),t1=iso(new Date(today.getFullYear(),today.getMonth(),today.getDate()+1)),D=fwData;
-    var h='<div class="tc-head"><h2>현장 작업 기상 체크</h2>'+(D&&D.at?'<span class="tc-sub">'+esc(D.at.replace(/-/g,"."))+' 예보</span>':'')+
-      '<span class="tc-btns">'+(wxSm?'<button class="cbtn" type="button" data-fwref="1"'+(fwBusy?" disabled":"")+'><span aria-hidden="true">↻</span> '+(fwBusy?"예보 찾는 중…":"예보 갱신")+'</button>':'')+
-      '<button class="cbtn" type="button" data-fwset="1" aria-expanded="'+fwOpen+'">⚙ 기준</button></span></div>'+
-      (fwErr?'<p class="news-err" role="status">'+esc(fwErr)+'</p>':'');
+    function day(c,dd){return D?D.days.filter(function(q){return q.c===c&&q.d===dd;})[0]:null;}
+    var wn=[0,0];if(D)FWC.forEach(function(c){[t0,t1].forEach(function(dd,k){if(fwWarn(day(c[0],dd),S).length)wn[k]++;});});
+    var btns=(wxSm?'<button class="cbtn" type="button" data-fwref="1"'+(fwBusy?" disabled":"")+'><span aria-hidden="true">↻</span> '+(fwBusy?"예보 찾는 중…":"예보 갱신")+'</button>':'')+
+      '<button class="cbtn" type="button" data-fwset="1" aria-expanded="'+fwOpen+'">⚙ 판정 기준</button>';
+    var h='<div class="ba">'+txHero("전 사업 · 현장","현장 작업 기상 체크",(D&&D.at?esc(D.at.replace(/-/g,"."))+' 예보 · ':'')+'제천·음성·보은·청주 오늘·내일',
+      [["오늘 주의 지역",D?wn[0]+'<small> / '+FWC.length+'곳</small>':"-",wn[0]?"bad":""],["내일 주의 지역",D?wn[1]+'<small> / '+FWC.length+'곳</small>':"-",wn[1]?"bad":""],
+       ["판정 기준",'<span class="tx-sm">우천 '+S.r+'mm·'+S.pp+'% · 강풍 '+S.w+'m/s<br>폭염 '+S.hot+'℃ · 한파 '+S.cold+'℃ · 한중 '+S.cc+'℃</span>']],btns);
+    h+='<section class="ba-sec">'+(fwErr?'<p class="news-err" role="status">'+esc(fwErr)+'</p>':'');
     if(fwOpen)h+='<form class="fw-set" id="fwf"><label><span>강수량(mm) 이상</span><input name="r" type="number" step="0.5" value="'+S.r+'"></label><label><span>강수확률(%) 이상</span><input name="pp" type="number" value="'+S.pp+'"></label>'+
       '<label><span>최대풍속(m/s) 이상</span><input name="w" type="number" step="0.5" value="'+S.w+'"></label><label><span>폭염 최고기온(℃) 이상</span><input name="hot" type="number" step="0.5" value="'+S.hot+'"></label>'+
       '<label><span>한파 최저기온(℃) 이하</span><input name="cold" type="number" step="0.5" value="'+S.cold+'"></label><label><span>한중콘크리트 평균기온(℃) 이하</span><input name="cc" type="number" step="0.5" value="'+S.cc+'"></label>'+
       '<div class="btns"><button class="add" type="submit">기준 저장</button><button class="cbtn" type="button" data-fwdef="1">기본값으로</button></div></form>';
-    function cell(c,dd){var x=D?D.days.filter(function(q){return q.c===c&&q.d===dd;})[0]:null;
-      if(!x)return '<td class="fw-na">-</td>';
+    function blk(c,dd,lab){var x=day(c,dd);
+      if(!x)return '<div class="fw-d na"><span class="fw-dl">'+lab+'</span><p>예보 없음</p></div>';
       var w=fwWarn(x,S);
-      return '<td><div class="fw-v">'+esc(x.sky||"")+(x.tmin!=null||x.tmax!=null?' '+(x.tmin!=null?x.tmin:"?")+'/'+(x.tmax!=null?x.tmax:"?")+'℃':'')+'</div>'+
-        '<div class="fw-s">강수 '+(x.pop!=null?x.pop+'%':'-')+(x.rain!=null?' · '+x.rain+'mm':'')+' · 풍속 '+(x.wind!=null?x.wind+'m/s':'-')+'</div>'+
-        (w.length?'<div class="fw-w">'+w.map(function(q){return '<span class="fw-tag" title="'+esc(q[1])+'">'+q[0]+'</span>';}).join("")+'</div>':'<div class="fw-ok">작업 가능</div>')+'</td>';}
+      return '<div class="fw-d'+(w.length?' warn':'')+'"><span class="fw-dl">'+lab+'</span>'+
+        '<div class="fw-tp"><span class="fw-ic" aria-hidden="true">'+fwIco(x.sky)+'</span><span><b>'+(x.tmax!=null?x.tmax:"?")+'°</b><small>/ '+(x.tmin!=null?x.tmin:"?")+'°</small></span></div>'+
+        '<div class="fw-sky">'+esc(x.sky||"")+'</div>'+
+        '<dl class="fw-m"><div><dt>강수</dt><dd>'+(x.pop!=null?x.pop+'%':'-')+(x.rain!=null?' · '+x.rain+'mm':'')+'</dd></div><div><dt>풍속</dt><dd>'+(x.wind!=null?x.wind+'m/s':'-')+'</dd></div></dl>'+
+        (w.length?'<div class="fw-w">'+w.map(function(q){return '<span class="fw-tag" title="'+esc(q[1])+'">'+q[0]+'</span>';}).join("")+'</div>':'<div class="fw-ok">✓ 작업 가능</div>')+'</div>';}
     if(D){
-      h+='<div class="svc-wrap"><table class="fw-t"><thead><tr><th>지역</th><th>오늘 '+(today.getMonth()+1)+'/'+today.getDate()+'</th><th>내일</th></tr></thead><tbody>'+
-        FWC.map(function(c){return '<tr><th scope="row">'+c[0]+'<small>'+c[1].filter(function(i){return projects[i];}).map(function(i){return esc(projects[i].n);}).join(", ")+'</small></th>'+cell(c[0],t0)+cell(c[0],t1)+'</tr>';}).join("")+'</tbody></table></div>';
-      var all=[],G={};[t0,t1].forEach(function(dd,k){FWC.forEach(function(c){var x=D.days.filter(function(q){return q.c===c[0]&&q.d===dd;})[0];fwWarn(x,S).forEach(function(q){var g=(k?"내일":"오늘")+" "+q[0];if(!G[g]){G[g]={c:[],m:q[1]};all.push(g);}G[g].c.push(c[0]);});});});
-      all=all.map(function(g){return g+" ("+G[g].c.join("·")+"): "+G[g].m;});
-      if(all.length)h+='<ul class="fw-alerts">'+all.map(function(t){return '<li>'+esc(t)+'</li>';}).join("")+'</ul>';
+      h+='<div class="ba-sh"><h3>지역별 예보</h3><span>태그에 마우스를 올리면 주의할 작업이 보입니다</span></div><div class="fw-cards">'+
+        FWC.map(function(c){var bad=fwWarn(day(c[0],t0),S).length>0;
+          return '<article class="fw-card'+(bad?' bad':'')+'"><header><b>'+c[0]+'</b><span>'+c[1].filter(function(i){return projects[i];}).map(function(i){return '<i style="background:var(--c'+projects[i].c+')"></i>'+esc(projects[i].n);}).join(" ")+'</span></header>'+
+            '<div class="fw-days">'+blk(c[0],t0,"오늘 "+(today.getMonth()+1)+"/"+today.getDate())+blk(c[0],t1,"내일")+'</div></article>';}).join("")+'</div>';
+      var all=[],G={};[t0,t1].forEach(function(dd,k){FWC.forEach(function(c){fwWarn(day(c[0],dd),S).forEach(function(q){var g=(k?"내일":"오늘")+" "+q[0];if(!G[g]){G[g]={c:[],m:q[1],k:k,t:q[0]};all.push(g);}G[g].c.push(c[0]);});});});
+      h+=all.length?'<div class="ba-sh"><h3>작업 주의 사항</h3></div><ul class="fw-alerts">'+all.map(function(g){var o=G[g];return '<li><span class="fw-tag">'+(o.k?"내일":"오늘")+' '+o.t+'</span><b>'+esc(o.c.join("·"))+'</b><span>'+esc(o.m)+'</span></li>';}).join("")+'</ul>'
+        :'<p class="fw-allok">✓ 오늘·내일 네 지역 모두 기준 안쪽입니다.</p>';
     }else h+='<p class="tc-empty">'+(wxSm?(fwBusy?"예보를 찾고 있습니다…":"아직 받은 예보가 없습니다. '예보 갱신'을 누르세요."):"claude.ai에서 열면 지역별 예보를 받을 수 있습니다.")+'</p>';
-    h+='<p class="tc-note">Claude가 웹에서 찾은 예보(기상청 등)를 기준과 비교한 참고 정보입니다. 하루 한 번 자동 갱신합니다. 작업중지 여부는 현장 계측값(순간풍속 등)과 관련 기준으로 판단하세요.</p>';
+    h+='</section><p class="tc-note">Claude가 웹에서 찾은 예보(기상청 등)를 기준과 비교한 참고 정보입니다. 하루 한 번 자동 갱신합니다. 작업중지 여부는 현장 계측값(순간풍속 등)과 관련 기준으로 판단하세요.</p></div>';
     el.innerHTML=h;
   }
   function fwAuto(){
@@ -3170,8 +3184,14 @@
   function renderPm(){
     var el=document.getElementById("tc-pm");if(!el)return;
     var L=pmOk(),ord0=order(),cnt={};PMST.forEach(function(s){cnt[s]=0;});L.forEach(function(o){if(cnt[o.st]!=null)cnt[o.st]++;});
-    var h='<div class="tc-head"><h2>인허가·협의 진행 현황</h2><span class="tc-btns"><button class="cbtn" type="button" data-pmadd="1" aria-expanded="'+(pmEdit==="new")+'">+ 항목 추가</button></span></div>'+
-      '<div class="pm-sum" role="group" aria-label="상태별 보기">'+PMST.map(function(s){return '<button type="button" class="pm-st st'+PMST.indexOf(s)+(pmStF===s?' on':'')+'" data-pmsf="'+s+'" aria-pressed="'+(pmStF===s)+'" title="'+s+' 항목만 보기">'+s+' <b>'+cnt[s]+'</b></button>';}).join("")+'</div>'+
+    var LV=L.filter(function(o){return o.p<0||ord0.indexOf(o.p)>=0;}),nd=0,nl=0,nsn=0;
+    LV.forEach(function(o){if(o.st==="완료"){nd++;return;}if(o.d){var k=Math.round((d(o.d)-today)/864e5);if(k<0)nl++;else if(k<15)nsn++;}});
+    var cr=LV.length?Math.round(nd/LV.length*100):0;
+    var h='<div class="ba">'+txHero("전 사업 · 인허가","인허가·협의 진행 현황",LV.length+'건 관리 중 · 완료 '+nd+'건',
+      [["진행 중",(LV.length-nd)+'<small>건</small>'],["기한 15일 이내",nsn+'<small>건</small>',nsn?"warn":""],["기한 경과",nl+'<small>건</small>',nl?"bad":""],["완료율",cr+'<small>%</small>']],
+      '<button class="cbtn" type="button" data-pmadd="1" aria-expanded="'+(pmEdit==="new")+'">+ 항목 추가</button>')+'<section class="ba-sec">'+
+      '<div class="ba-sh"><h3>단계별 현황</h3><span>단계를 누르면 그 상태 항목만 보입니다</span></div>'+
+      '<div class="pm-sum pm-flow" role="group" aria-label="상태별 보기">'+PMST.map(function(s){return '<button type="button" class="pm-st st'+PMST.indexOf(s)+(pmStF===s?' on':'')+'" data-pmsf="'+s+'" aria-pressed="'+(pmStF===s)+'" title="'+s+' 항목만 보기"><span>'+s+'</span> <b>'+cnt[s]+'</b></button>';}).join("")+'</div>'+
       '<div class="pm-bar"><select data-pmfil="1" aria-label="사업 선택"><option value="-2">전체 사업</option>'+ord0.map(function(i){return '<option value="'+i+'"'+(pmFil===i?" selected":"")+'>'+esc(projects[i].n)+'</option>';}).join("")+'<option value="-1"'+(pmFil===-1?" selected":"")+'>공통</option></select>'+
       '<label class="pm-hide"><input type="checkbox" data-pmhide="1"'+(pmHide?" checked":"")+'> 완료 숨기기</label></div>';
     if(pmMsg)h+='<p class="sp-msg" role="status">'+esc(pmMsg)+'</p>';
@@ -3209,11 +3229,12 @@
       if(pmEdit===o.id)return '<li class="pm-ed">'+form(o)+'</li>';
       var n=o.d?Math.round((d(o.d)-today)/864e5):null,dd="";
       if(o.d)dd=esc(o.d.replace(/-/g,"."))+(o.st!=="완료"&&n!=null?' <em class="'+(n<0?"late":(n<15?"soon":""))+'">'+(n===0?"D-day":(n>0?"D-"+n:"D+"+(-n)))+'</em>':'');
-      return '<li class="'+(o.st==="완료"?"done":"")+'"><div class="pm-main">'+tPj(o.p)+'<b>'+esc(o.n)+'</b><span class="pm-st st'+PMST.indexOf(o.st)+'">'+esc(o.st)+'</span></div>'+
-        '<div class="tc-meta">'+(dd?dd:'기한 없음')+(o.m?' · <span class="rtv">'+rtShow(o.m)+'</span>':'')+'</div>'+
+      return '<li class="pm-i'+(o.st==="완료"?" done":"")+'" style="--pc:'+(o.p>=0&&projects[o.p]?'var(--c'+projects[o.p].c+')':'var(--c9)')+'"><div class="pm-main"><b>'+esc(o.n)+'</b><span class="pm-st st'+PMST.indexOf(o.st)+'">'+esc(o.st)+'</span>'+tPj(o.p)+'</div>'+
+        '<div class="pm-dd">'+(o.d?'<span class="pm-date">'+esc(o.d.replace(/-/g,"."))+'</span>'+(o.st!=="완료"&&n!=null?'<em class="'+(n<0?"late":(n<15?"soon":""))+'">'+(n===0?"D-day":(n>0?"D-"+n:"D+"+(-n)))+'</em>':''):'<span class="pm-date">기한 없음</span>')+'</div>'+
+        (o.m?'<div class="tc-meta pm-memo"><span class="rtv">'+rtShow(o.m)+'</span></div>':'')+
         '<div class="pm-ops">'+(pmDel===o.id?'<b>삭제할까요?</b><button class="warn" type="button" data-pmdelok="'+esc(o.id)+'">삭제</button><button class="cbtn" type="button" data-pmno="1">취소</button>':
           '<select data-pmst="'+esc(o.id)+'" aria-label="상태 바꾸기">'+PMST.map(function(s){return '<option'+(s===o.st?" selected":"")+'>'+s+'</option>';}).join("")+'</select><button class="lnk" type="button" data-pmed="'+esc(o.id)+'">수정</button><button class="lnk" type="button" data-pmdel="'+esc(o.id)+'">삭제</button>')+'</div></li>';}).join("")+'</ul>';
-    h+='<p class="tc-note">위의 준비·접수·협의중·보완요청·완료를 누르면 그 상태의 항목만 모아 봅니다. 상태 목록에서 바로 바꿀 수 있고, 함께 쓰는 사람에게도 같이 보입니다. 기한이 15일 이내면 주황, 지나면 빨강으로 표시합니다.</p>';
+    h+='</section><p class="tc-note">위의 준비·접수·협의중·보완요청·완료를 누르면 그 상태의 항목만 모아 봅니다. 상태 목록에서 바로 바꿀 수 있고, 함께 쓰는 사람에게도 같이 보입니다. 기한이 15일 이내면 주황, 지나면 빨강으로 표시합니다.</p></div>';
     el.innerHTML=h;
   }
   /* 목록 관리처럼 폼을 다시 그릴 때 입력 중인 값 유지 */
@@ -3268,13 +3289,23 @@
     var R=dcAll();
     var A0=0,A1=0;R.forEach(function(r){A0+=r.a0;A1+=r.a1;});
     function sg(v){return (v>0?"+":(v<0?"△":""))+eok(Math.abs(v));}
-    var h='<div class="tc-head"><h2>설계변경 요약</h2><span class="tc-sub">최초 대비 최종(공사+자재)</span></div>';
-    if(!R.length){h+='<p class="tc-empty">설계변경 탭에 입력된 계약이 없습니다. 각 사업의 설계변경 탭에서 계약과 차수를 넣으면 여기에 모입니다.</p>';el.innerHTML=h;return;}
-    h+='<div class="tc-kpi"><div><b>'+R.length+'건</b><span>관리 계약</span></div><div><b title="'+won(A1)+'원">'+eok(A1)+'</b><span>최종 합계</span></div><div><b class="'+(A1-A0>0?"up":(A1-A0<0?"dn":""))+'" title="'+won(A1-A0)+'원">'+sg(A1-A0)+'</b><span>최초 대비 '+(A0?(Math.round((A1-A0)/A0*1000)/10)+'%':'')+'</span></div></div>';
-    h+='<div class="svc-wrap"><table class="dcs-t"><thead><tr><th>계약</th><th class="num">최초</th><th class="num">최종</th><th class="num">증감</th></tr></thead><tbody>'+
-      R.map(function(r){return '<tr><td><button class="tc-go" type="button" data-go="'+r.p+':'+esc(r.S.id)+'">'+tPj(r.p)+'<b>'+esc(r.c.n)+'</b><span class="tc-meta">'+(r.n?'제'+r.n+'회 변경까지':'변경 없음')+'</span></button></td><td class="num" title="'+won(r.a0)+'원">'+eok(r.a0)+'</td><td class="num" title="'+won(r.a1)+'원">'+eok(r.a1)+'</td>'+
-        '<td class="num '+(r.df>0?"up":(r.df<0?"dn":""))+'">'+sg(r.df)+(r.pc!=null&&r.df?'<small>'+(r.pc>0?"+":"")+r.pc+'%</small>':'')+'</td></tr>';}).join("")+'</tbody></table></div>';
-    h+='<p class="tc-note">각 사업 설계변경 탭의 차수별 공사 금액과 자재 금액으로 계산합니다. 계약명을 누르면 그 설계변경 탭으로 갑니다.</p>';
+    var up=R.filter(function(r){return r.df>0;}).length,dn=R.filter(function(r){return r.df<0;}).length,df=A1-A0,dp=A0?Math.round(df/A0*1000)/10:0;
+    var h='<div class="ba">'+txHero("전 사업 · 설계변경","설계변경 요약",'최초 계약 대비 최종 변경 금액 (공사+자재)',
+      R.length?[["관리 계약",R.length+'<small>건</small>'],["최초 합계",'<span title="'+won(A0)+'원">'+eok(A0)+'</span>'],["최종 합계",'<span title="'+won(A1)+'원">'+eok(A1)+'</span>'],
+        ["최초 대비",'<span title="'+won(df)+'원">'+(df>0?"▲ ":df<0?"▼ ":"")+eok(Math.abs(df))+'</span><small> '+(dp>0?"+":"")+dp+'%</small>',df>0?"bad":df<0?"good":""]]:[["관리 계약",'0<small>건</small>']])+'<section class="ba-sec">';
+    if(!R.length){h+='<p class="tc-empty">설계변경 탭에 입력된 계약이 없습니다. 각 사업의 설계변경 탭에서 계약과 차수를 넣으면 여기에 모입니다.</p></section></div>';el.innerHTML=h;return;}
+    var PJ=[];R.forEach(function(r){var o=PJ.filter(function(x){return x.p===r.p;})[0];if(!o){o={p:r.p,n:0,a0:0,a1:0};PJ.push(o);}o.n++;o.a0+=r.a0;o.a1+=r.a1;});
+    h+='<div class="ba-sh"><h3>사업별 증감</h3><span>증가 '+up+'건 · 감소 '+dn+'건 · 변동 없음 '+(R.length-up-dn)+'건</span></div><div class="dcs-cards">'+
+      PJ.map(function(o){var v=o.a1-o.a0,pc=o.a0?Math.round(v/o.a0*1000)/10:0;return '<div class="dcs-card" style="--pc:var(--c'+projects[o.p].c+')"><b>'+esc(projects[o.p].n)+'</b><span class="sub">계약 '+o.n+'건</span>'+
+        '<div class="dcs-ft"><span>'+eok(o.a0)+'</span><i aria-hidden="true">→</i><b>'+eok(o.a1)+'</b></div><em class="'+(v>0?"up":v<0?"dn":"")+'">'+(v>0?"▲ ":v<0?"▼ ":"")+eok(Math.abs(v))+' <small>('+(pc>0?"+":"")+pc+'%)</small></em></div>';}).join("")+'</div>';
+    var mx=0;R.forEach(function(r){mx=Math.max(mx,r.a0,r.a1);});
+    h+='<div class="ba-sh"><h3>계약별 내역</h3><span>막대: 회색=최초, 남색=최종</span></div><div class="svc-wrap ba-tw"><table class="bud-t dcs-t"><thead><tr><th>계약</th><th>변경</th><th class="num">최초</th><th class="num">최종</th><th>비교</th><th class="num">증감</th></tr></thead><tbody>'+
+      R.map(function(r){return '<tr style="--pc:var(--c'+projects[r.p].c+')"><td class="dcs-n"><button class="tc-go" type="button" data-go="'+r.p+':'+esc(r.S.id)+'"><b>'+esc(r.c.n)+'</b><span class="tc-meta">'+esc(projects[r.p].n)+' · '+esc(r.S.label)+'</span></button></td>'+
+        '<td><span class="dcs-n2">'+(r.n?'제'+r.n+'회':'변경 없음')+'</span></td><td class="num" title="'+won(r.a0)+'원">'+eok(r.a0)+'</td><td class="num" title="'+won(r.a1)+'원"><b>'+eok(r.a1)+'</b></td>'+
+        '<td><div class="dcs-cmp" title="최초 '+eok(r.a0)+' → 최종 '+eok(r.a1)+'"><i class="a0" style="width:'+(mx?r.a0/mx*100:0)+'%"></i><i class="a1" style="width:'+(mx?r.a1/mx*100:0)+'%"></i></div></td>'+
+        '<td class="num '+(r.df>0?"up":(r.df<0?"dn":""))+'">'+sg(r.df)+(r.pc!=null&&r.df?'<small>'+(r.pc>0?"+":"")+r.pc+'%</small>':'')+'</td></tr>';}).join("")+
+      '</tbody><tfoot><tr><th scope="row" colspan="2">합계</th><td class="num">'+eok(A0)+'</td><td class="num">'+eok(A1)+'</td><td></td><td class="num '+(df>0?"up":df<0?"dn":"")+'">'+sg(df)+'</td></tr></tfoot></table></div>';
+    h+='</section><p class="tc-note">각 사업 설계변경 탭의 차수별 공사 금액과 자재 금액으로 계산합니다. 증가는 빨강(+), 감소는 파랑(△)입니다. 계약명을 누르면 그 설계변경 탭으로 갑니다.</p></div>';
     el.innerHTML=h;
   }
 
