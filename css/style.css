@@ -1134,3 +1134,42 @@ button.pm-st.on{outline:2px solid var(--accent);outline-offset:1px;font-weight:7
 .fw-alerts li>span:last-child{color:var(--sub)}
 .pm-flow .pm-st{transition:background .15s}
 #tc-fw .fw-alerts{background:none;border:0;padding:0;border-radius:0}
+/* 관리탭 공통 디자인 (2026-12): 남색 머리·금색 줄·정돈된 표 */
+#tc-stop{padding:0;overflow:hidden}
+#tc-stop .tc-note{margin:0;padding:0 34px 26px}
+#svc.deco{overflow:hidden}
+.sv-hero{grid-template-columns:minmax(220px,1fr) minmax(0,2.6fr);margin:-26px -26px 28px;position:relative}
+.sv-hero::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--pc,transparent)}
+.sv-hero .ba-h1 p{max-width:36ch}
+.sv-hero .svc-kpis{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 0}
+.sv-hero .svc-kpis>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:4px;padding:2px 20px;background:none;border:0;border-left:1px solid rgba(255,255,255,.18);border-radius:0;box-shadow:none;min-width:0}
+.sv-hero .svc-kpis>div.k{flex-direction:column}
+.sv-hero .svc-kpis b{color:var(--hero-ink);font-size:26px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-hero .svc-kpis span{color:var(--hero-sub);font-size:15px}
+.sv-hero .svc-kpis b.over,.sv-hero .svc-kpis b.neg{color:#ffb4b4}.sv-hero .svc-kpis b.save{color:#9fd8ff}
+@media(max-width:1100px){.sv-hero{grid-template-columns:1fr}.sv-hero .svc-kpis>div:first-child{border-left:0;padding-left:0}}
+@media(max-width:700px){.sv-hero{margin:-18px -18px 22px}}
+#svc.deco .xs-bar{margin-top:-10px;margin-bottom:22px}
+#svc.deco h2.svc-fh,#svc.deco h2.svc-fh0,#svc.deco .sp-head h2,#svc.deco h3.dc-h{font-size:18px;font-weight:800;letter-spacing:-.01em;padding-left:12px;border-left:3px solid var(--gold,#b8924a);line-height:1.2}
+#svc.deco h2.svc-fh::before,#svc.deco h2.svc-fh0::before,#svc.deco .sp-head h2::before{display:none}
+#svc.deco .svc-wrap{border-radius:12px;box-shadow:var(--sh1);background:var(--surface)}
+#svc.deco .svc-table th{font-weight:700;letter-spacing:.01em;padding:12px 12px}
+#svc.deco .svc-table tbody tr{transition:background .12s}
+#svc.deco .svc-table tbody tr:hover>td{background:color-mix(in srgb,var(--accent2) 6%,transparent)}
+#svc.deco .svc-table td{padding-top:12px;padding-bottom:12px}
+#svc.deco .svc-kpis:not(.sv-hero .svc-kpis)>div{background:var(--surface);box-shadow:var(--sh1);border-radius:12px;border-top:3px solid var(--accent)}
+#svc.deco .fx{border-radius:14px}
+#svc.deco .svc-form{border-radius:14px}
+.svc-table.exp td.pj-s{position:relative;padding-left:22px;font-weight:700;white-space:nowrap}
+.svc-table.exp td.pj-s::before{content:"";position:absolute;left:8px;top:10px;bottom:10px;width:4px;border-radius:2px;background:var(--pc)}
+.svc-table.exp td.pj-s small{display:block;font-size:15px;font-weight:500;color:var(--sub)}
+#svc.deco>.tc-note{margin:16px 0 0}
+/* 정지 계약 */
+.st-card{text-align:left;font:inherit;color:var(--ink);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.st-card:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
+.st-card .dcs-ft b{color:var(--warn)}
+.st-t td.dcs-n{position:relative;padding-left:22px;white-space:normal;min-width:240px}
+.st-t td.dcs-n::before{content:"";position:absolute;left:8px;top:12px;bottom:12px;width:4px;border-radius:2px;background:var(--pc)}
+.st-t td.dcs-n b{display:block;font-weight:800}
+.st-t td small{display:block;font-size:15px;color:var(--sub)}.st-t td small.late{color:var(--warn)}
+.st-t td.st-b{white-space:normal;min-width:140px;color:var(--sub)}

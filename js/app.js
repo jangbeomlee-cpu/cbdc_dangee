@@ -620,7 +620,7 @@
     return L.map(function(S,k){return {S:S,k:pos[S.id]!=null?pos[S.id]:r.o.length+k};}).sort(function(a,b){return a.k-b.k;}).map(function(x){return x.S;});
   }
   /* 전체 사업 하위 탭(사업 현황 뒤) 순서: uord의 {p:-1,o:[...]} */
-  var ALLSUB=["exp","bud","pm","dc","fw"];
+  var ALLSUB=["exp","stop","bud","pm","dc","fw"];
   function allSubs(){
     var r=(Array.isArray(uord)?uord:[]).filter(function(x){return x&&x.p===-1&&Array.isArray(x.o);})[0];if(!r)return ALLSUB.slice();
     var ro=r.o.map(function(id){return id==="pay"?"bud":id;}),o=ro.filter(function(id,k){return ALLSUB.indexOf(id)>=0&&ro.indexOf(id)===k;});
@@ -1402,10 +1402,22 @@
   function renderSvc(){
     fxSync();
     renderSvc0();
+    var el=document.getElementById("svc");
+    svcDeco(el,cur&&projects[cur.p]?esc(projects[cur.p].n)+' · '+esc(cur.hd==="사업비"?"사업비 산출":cur.hd):"",cur?esc(cur.label):"",cur&&!(projects[cur.p]&&cur.title===projects[cur.p].n)?esc(cur.title):"",cur&&projects[cur.p]?'var(--c'+projects[cur.p].c+')':"");
     var X=xsOk().filter(function(o){return cur&&o.id===cur.id;})[0];if(!X)return;
-    var el=document.getElementById("svc"),bar=document.createElement("div");bar.className="xs-bar";
+    var bar=document.createElement("div");bar.className="xs-bar";
     bar.innerHTML='<span>직접 추가한 탭입니다.</span>'+(xrmAsk?'<b>이 탭과 입력한 내용을 모두 지울까요?</b><button class="warn" type="button" data-xrmok="1">삭제 확인</button><button class="cbtn" type="button" data-xrmno="1">취소</button>':'<button class="cbtn" type="button" data-xrm="1">이 탭 삭제</button>');
-    el.insertBefore(bar,el.firstChild);
+    var hd=el.querySelector(":scope>.sv-hero");el.insertBefore(bar,hd?hd.nextSibling:el.firstChild);
+  }
+  /* 관리탭 공통 머리(2026-12): 맨 앞 제목 h2와 바로 뒤 요약(.svc-kpis)을 총괄 도구 탭과 같은 남색 머리로 묶는다 */
+  function svcDeco(el,eye,title,desc,pc){
+    if(!el)return;el.classList.add("deco");
+    var h2=el.querySelector(":scope>h2");if(!h2)return;
+    var hd=document.createElement("header");hd.className="ba-hero sv-hero";if(pc)hd.style.setProperty("--pc",pc);
+    hd.innerHTML='<div class="ba-h1"><span class="ba-eye">'+eye+'</span><h2>'+title+'</h2>'+(desc&&desc!==title?'<p>'+desc+'</p>':'')+'</div>';
+    var n=h2.nextElementSibling;while(n&&/^(P)$/.test(n.tagName)&&!n.classList.contains("svc-kpis"))n=n.nextElementSibling;
+    if(n&&n.classList.contains("svc-kpis"))hd.appendChild(n);
+    el.replaceChild(hd,h2);
   }
   function renderSvc0(){
     if(cur.hd==="관급자재"){renderMat();return;}
@@ -1622,7 +1634,7 @@
     return '<div class="svc-wrap"><table class="svc-table exp"><thead><tr><th>사업</th><th>계약명</th><th>구분</th><th>계약 만료일</th><th class="num">계약금액(원)</th><th>기성률(자동)</th><th>상태</th><th>비고</th><th>이동</th></tr></thead><tbody>'+
       list.map(function(it){
         var c=it.c,S=it.S,n=it.n,lab=n===0?"D-day":(n>0?"D-"+n:"D+"+(-n));
-        return '<tr><td>'+esc(S.title)+(S.hd!=="용역관리"?' · '+esc(S.hd):'')+'</td><td'+(c.hl?' class="hl"':'')+'>'+esc(c.n)+'</td><td>'+esc(c.k||"용역")+'</td>'+
+        return '<tr style="--pc:var(--c'+(projects[S.p]?projects[S.p].c:9)+')"><td class="pj-s">'+esc(projects[S.p]?projects[S.p].n:S.title)+'<small>'+esc(S.label)+'</small></td><td'+(c.hl?' class="hl"':'')+'>'+esc(c.n)+'</td><td>'+esc(c.k||"용역")+'</td>'+
           '<td>'+esc(dots(c.e))+' <span class="dd '+(n<0?"past":(n<=7?"soon":""))+'">'+lab+'</span></td><td class="num">'+won(c.a)+'</td>'+
           rbar(c)+
           '<td><span class="tag'+(c.st==="정지"?" late":"")+'">'+esc(c.st)+'</span></td><td>'+esc(c.b)+'</td>'+
@@ -1637,7 +1649,8 @@
       '<div><b>'+eok(sum)+'</b><span>임박 계약금액 합계</span></div>'+
       '<div><b>'+(f?(f.n===0?"D-day":"D-"+f.n):"-")+'</b><span>'+(f?"가장 빠른 만료 · "+esc(f.c.n):"가장 빠른 만료")+'</span></div>'+
       '<div><b>'+w+'건</b><span>7일 이내 만료</span></div></div>'+
-      expTable(X.soon,"30일 안에 만료되는 계약이 없습니다.");
+      expTable(X.soon,"30일 안에 만료되는 계약이 없습니다.")+'<p class="tc-note">상태가 준공·정지가 아니고 기성률 100% 미만이며, 종료일까지 30일 미만 남은 계약입니다. ‘계약 보기’를 누르면 그 관리탭으로 갑니다. 정지된 계약은 ‘정지 계약’ 탭에서 봅니다.</p>';
+    svcDeco(document.getElementById("svc"),esc(allName)+' · 계약',"계약 만료 임박","30일 안에 계약기간이 끝나는 진행 중 계약","");
   }
   /* ===== 사업관리카드 (각 사업 하위 탭 '사업관리카드') =====
      기본값 js/cards.js(window.CARD_DATA[사업 번호].pages[{w,h,bg,els}]): 글자를 지운 바탕 그림 + 그림 영역(ty:"i") + 글자 줄(ty:"t", x=시작, y=기준선, w=원본 너비, sp=[[글,크기,굵게,색,글꼴]]).
@@ -2822,7 +2835,7 @@
     var ex=(sel<0&&sub==="exp"),C=null,X=expItems(),tl=(sel<0&&isTool(sub));
     var jd=(sel===0&&sub==="jcd"),cd=(sel>=0&&sub==="card");
     if(!ex&&!jd&&!cd&&!tl){C=setOf();if(!C||C.p!==sel){C=null;sub="main";}}
-    var tabs=sel<0?[["main","사업 현황",0]].concat(allSubs().map(function(id){return id==="exp"?["exp","계약 만료 임박 ("+X.soon.length+")",X.soon.length>0,1]:[id,TTABS.filter(function(t){return t[0]===id;})[0][1],0,1];})):
+    var tabs=sel<0?[["main","사업 현황",0]].concat(allSubs().map(function(id){return id==="exp"?["exp","계약 만료 임박 ("+X.soon.length+")",X.soon.length>0,1]:id==="stop"?["stop","정지 계약 ("+stopItems().length+")",0,1]:[id,TTABS.filter(function(t){return t[0]===id;})[0][1],0,1];})):
       (SETS.some(function(S){return S.p===sel;})?[["main","사업 현황",0]].concat(setsOf(sel).map(function(S){return [S.id,S.label,0,1];})):[]);
     if(sel===0&&tabs.length)tabs.splice(1,0,["jcd","세부추진일정",0]);
     if(sel>=0&&tabs.length)tabs.splice(1,0,["card","사업관리카드",0]);
@@ -3015,11 +3028,11 @@
 
   /* ===== 총괄 화면 업무 도구 (2026-12): 사업비 집행현황 / 현장 작업 기상 / 인허가·협의 / 설계변경 요약 ===== */
   /* 전체 사업 하위 탭: 업무 도구(사업비 집행현황 / 인허가·협의 / 설계변경 요약 / 현장 작업 기상) */
-  var TTABS=[["bud","사업비 집행현황"],["pm","인허가·협의"],["dc","설계변경 요약"],["fw","현장 작업 기상"]];
+  var TTABS=[["stop","정지 계약"],["bud","사업비 집행현황"],["pm","인허가·협의"],["dc","설계변경 요약"],["fw","현장 작업 기상"]];
   function isTool(u){return TTABS.some(function(t){return t[0]===u;});}
   function renderTools(){
     TTABS.forEach(function(t){var c=document.getElementById("tc-"+t[0]);if(c)c.hidden=sub!==t[0];});
-    ({bud:renderBudAll,pm:renderPm,dc:renderDcSum,fw:renderFw})[sub]();
+    ({stop:renderStop,bud:renderBudAll,pm:renderPm,dc:renderDcSum,fw:renderFw})[sub]();
   }
   function dcAll(){
     var R=[];order().forEach(function(p){SETS.forEach(function(S){if(S.p!==p||S.hd!=="설계변경")return;(S.data||[]).forEach(function(c){
@@ -3032,6 +3045,34 @@
 
   function tPj(p){return p>=0&&projects[p]?'<span class="tpj" style="--pc:var(--c'+projects[p].c+')">'+esc(projects[p].n)+'</span>':'<span class="tpj">공통</span>';}
   function ymd(x){return iso(x);}
+  /* 0. 정지 계약(전 사업): 용역관리·조성공사·공사관리·관급자재 탭에서 상태가 '정지'인 계약 */
+  function stopItems(){var o=order(),R=[];
+    o.forEach(function(p){setsOf(p).forEach(function(S){if(!budHd(S.hd))return;(S.data||[]).forEach(function(c){if(c&&c.n&&c.st==="정지")R.push({c:c,S:S,p:p});});});});
+    return R;}
+  function renderStop(){
+    var el=document.getElementById("tc-stop");if(!el)return;
+    var R=stopItems(),A=0,X=0,PJ=[];
+    R.forEach(function(r){var a=(+r.c.a||0)+(+r.c.fee||0);r.a=a;r.x=gv(r.c);A+=a;X+=r.x;var o=PJ.filter(function(q){return q.p===r.p;})[0];if(!o){o={p:r.p,n:0,a:0,x:0,k:{}};PJ.push(o);}o.n++;o.a+=a;o.x+=r.x;o.k[r.S.hd]=(o.k[r.S.hd]||0)+1;});
+    function pct(a,b){return b>0?Math.round(a/b*1000)/10:0;}
+    function amt(n){return '<span title="'+won(n)+'원">'+eok(n)+'</span>';}
+    var h='<div class="ba">'+txHero(esc(allName)+" · 계약","정지 계약 현황",'용역관리·조성공사·공사관리·관급자재 탭에서 상태가 ‘정지’인 계약',
+      [["정지 계약",R.length+'<small>건</small>',R.length?"warn":""],["계약금액 합계",amt(A)],["지급액",amt(X)+'<small> '+pct(X,A)+'%</small>'],["잔액",amt(A-X)]])+'<section class="ba-sec">';
+    if(!R.length){h+='<p class="fw-allok">✓ 정지된 계약이 없습니다. 관리탭에서 계약 상태를 ‘정지’로 바꾸면 여기에 모입니다.</p></section></div>';el.innerHTML=h;return;}
+    h+='<div class="ba-sh"><h3>사업별 정지 현황</h3><span>카드를 누르면 그 사업 현황으로 갑니다</span></div><div class="dcs-cards">'+
+      PJ.map(function(o){return '<button type="button" class="dcs-card st-card" data-go="'+o.p+':main" style="--pc:var(--c'+projects[o.p].c+')"><b>'+esc(projects[o.p].n)+'</b>'+
+        '<span class="sub">'+Object.keys(o.k).map(function(k){return esc(k)+' '+o.k[k]+'건';}).join(" · ")+'</span>'+
+        '<div class="dcs-ft"><b>'+o.n+'건</b><span>계약 '+eok(o.a)+'</span></div><span class="sub">잔액 '+eok(o.a-o.x)+' · 지급률 '+pct(o.x,o.a)+'%</span></button>';}).join("")+'</div>';
+    h+='<div class="ba-sh"><h3>정지 계약 목록</h3><span>‘계약 보기’를 누르면 그 관리탭으로 갑니다</span></div><div class="svc-wrap ba-tw"><table class="bud-t st-t"><thead><tr><th>계약</th><th>구분</th><th>계약기간</th><th class="num">계약금액</th><th class="num">지급액</th><th>지급률</th><th class="num">잔액</th><th>비고</th><th></th></tr></thead><tbody>'+
+      R.map(function(r){var c=r.c,v=pct(r.x,r.a),n=c.e?Math.round((d(c.e)-today)/864e5):null;
+        return '<tr style="--pc:var(--c'+projects[r.p].c+')"><td class="dcs-n"><b>'+esc(c.n)+'</b><span class="tc-meta">'+esc(projects[r.p].n)+' · '+esc(r.S.label)+'</span></td>'+
+          '<td><span class="dcs-n2">'+esc(r.S.hd==="관급자재"?"관급자재":(c.k||"용역"))+'</span></td>'+
+          '<td>'+(c.s?esc(dots(c.s)):'')+' ~ '+(c.e?esc(dots(c.e)):'')+(n!=null?'<small class="'+(n<0?"late":"")+'">'+(n<0?"기간 경과 "+(-n)+"일":"잔여 "+n+"일")+'</small>':'')+'</td>'+
+          '<td class="num">'+amt(r.a)+'</td><td class="num">'+amt(r.x)+'</td><td><div class="bud-q"><div class="bar"><i style="width:'+Math.min(100,v)+'%;--pc:var(--c'+projects[r.p].c+')"></i></div><span>'+v+'%</span></div></td>'+
+          '<td class="num">'+amt(r.a-r.x)+'</td><td class="st-b">'+esc(c.b||"")+'</td><td><button class="cbtn" type="button" data-go="'+r.p+':'+esc(r.S.id)+'">계약 보기</button></td></tr>';}).join("")+
+      '</tbody><tfoot><tr><th scope="row" colspan="3">합계 '+R.length+'건</th><td class="num">'+amt(A)+'</td><td class="num">'+amt(X)+'</td><td></td><td class="num">'+amt(A-X)+'</td><td colspan="2"></td></tr></tfoot></table></div>';
+    h+='</section><p class="tc-note">계약 상태가 ‘정지’인 계약만 모았습니다(관급자재 계약금액은 조달수수료 포함). 공사·용역을 다시 시작하면 그 관리탭에서 상태를 ‘진행중’으로 바꾸세요.</p></div>';
+    el.innerHTML=h;
+  }
   /* 1. 사업비 집행현황(전 사업): 사업마다 budRows(p)(각 사업의 연결 선택 그대로)를 구분별로 모아 한 표로 */
   var budAllX=false;
   function renderBudAll(){
