@@ -3219,13 +3219,8 @@
       '<label>추정가격<input id="cm-amt" inputmode="decimal" value="'+esc(cmAmt)+'" placeholder="예) 3억, 2천만" autocomplete="off"></label>'+
       '<div class="cm-quick">'+[["2천만","2천만"],["1억","1억"],["3억","3억"],["10억","10억"],["100억","100억"]].map(function(q){return '<button type="button" class="cbtn" data-cmamt="'+q[0]+'">'+q[1]+'</button>';}).join("")+'</div></form>'+
       '<div id="cm-res" aria-live="polite">'+cmResult(G)+'</div></section>';
-    /* 금액 기준표: 구분마다 금액 순서 띠 */
-    h+='<section class="ba-sec" id="cm-lad"><div class="ba-sh"><h3>금액 기준표</h3><span>구분별 추정가격 구간 · 칸을 누르면 그 금액으로 찾습니다</span></div><div class="cm-legend">'+
-      (function(){var N={m0:"수의계약(1인)",m1:"소액수의(2인 이상)",m2:"제한경쟁입찰",m3:"일반경쟁입찰",m4:"2단계경쟁(제안요청)",m5:"2단계경쟁(제안공고)",m6:"나라장터 쇼핑몰",m7:"기타"},U=[];ms.forEach(function(m){var c=cmCls(m);if(U.indexOf(c)<0)U.push(c);});U.sort();return U.map(function(c){return '<span class="'+c+'"><i></i>'+N[c]+'</span>';}).join("");})()+'</div><div class="cm-lads">'+
-      cats.map(function(c){var R=G.r.filter(function(r){return r.c===c;}),M=R.filter(function(r){return !r.o;}).sort(function(x,y){return (x.a==null?-1:x.a)-(y.a==null?-1:y.a);}),O=R.filter(function(r){return r.o;});
-        return '<div class="cm-lad" data-cmq><b class="cm-lc">'+esc(c)+'</b><div class="cm-seg">'+M.map(function(r){var q=r.a==null?(r.b!=null?Math.max(1,Math.floor(r.b*0.5)):1e8):r.a+(r.ai?0:1);
-            return '<button type="button" class="'+cmCls(r.m)+'" data-cmfind="'+esc(c)+'|'+q+'" title="'+esc(r.m+" · "+cmRng(r)+(r.t?" · "+r.t:""))+'"><b>'+esc(r.m)+'</b><span>'+esc(cmRng(r))+'</span></button>';}).join("")+'</div>'+
-          (O.length?'<div class="cm-op">'+O.map(function(r){return '<span><em>조건부</em> '+esc(r.m)+' '+esc(cmRng(r))+(r.t?' · '+esc(r.t):'')+'</span>';}).join("")+'</div>':'')+'</div>';}).join("")+'</div></section>';
+    /* 금액 기준표(2026-12 개편): 계약방법을 열로 한 표 2개(일반 계약 / 나라장터 구매). 칸에는 금액 구간만, 조건부는 칸 안 '특례' 줄 */
+    h+='<section class="ba-sec" id="cm-lad"><div class="ba-sh"><h3>금액 기준표</h3><span>추정가격 기준 · 칸을 누르면 그 금액으로 찾습니다</span></div>'+cmMatrix(G,cats)+'</section>';
     CMG.forEach(function(g,gi){var S=G.s.filter(function(s){return s.g===g;});if(!S.length&&g!=="일상감사")return;
       h+='<section class="ba-sec" id="cm-g-'+gi+'"><div class="ba-sh"><h3>'+esc(g==="계약방법"?"계약방법별 설명":g==="낙찰자 결정"?"낙찰자 결정방법":g==="일상감사"?"공사 일상감사의 범위":g)+'</h3></div>';
       if(g==="일상감사"&&G.a.length){var K=[];G.a.forEach(function(a){if(K.indexOf(a.k)<0)K.push(a.k);});
@@ -3234,6 +3229,27 @@
     if(G.h.length)h+='<section class="ba-sec" id="cm-his"><div class="ba-sh"><h3>개정 이력</h3></div><ol class="cm-his">'+G.h.slice().reverse().map(function(x){return '<li><b>'+esc(x.d?dots(x.d):"-")+'</b><span>'+esc(x.t||"(내용 없음)")+'</span></li>';}).join("")+'</ol></section>';
     h+='<p class="tc-note">‘계약방법 등 정리사항’ 자료를 정리한 화면입니다. 실제 계약은 최신 지방계약법령·조달청 기준을 확인하세요. 지침이 바뀌면 ‘지침 수정’에서 금액 기준표·설명·일상감사 기준을 고치고 개정 내용을 남길 수 있습니다.</p></div>';
     el.innerHTML=h;
+  }
+  var CMN={m0:["수의계약","1인 견적"],m1:["소액수의계약","2인 이상 견적"],m2:["제한경쟁입찰","지역·실적 제한 등"],m3:["일반경쟁입찰",""],m4:["2단계경쟁","제안요청 · 지명경쟁"],m5:["2단계경쟁","제안공고 · 일반경쟁"],m6:["다수공급자·단가계약","나라장터 쇼핑몰"],m7:["기타",""]};
+  function cmRngH(r){function f(n){var t=cmFmt(n),m=t.match(/^(.*?)(억원|천만원|만원|원)$/);return '<span class="a"><b>'+esc(m?m[1]:t)+'</b>'+(m?esc(m[2]):'')+'</span>';}
+    var A=r.a!=null?f(r.a)+'<i>'+(r.ai?"이상":"초과")+'</i>':"",B=r.b!=null?f(r.b)+'<i>'+(r.bi?"이하":"미만")+'</i>':"";return A&&B?'<span class="cm-rr">'+A+'<em>~</em>'+B+'</span>':'<span class="cm-rr">'+(A||B||'<b class="nl">금액 제한 없음</b>')+'</span>';}
+  function cmGrp(c){return /공사/.test(c)?"공사":/용역/.test(c)?"용역":/나라장터/.test(c)?"나라장터":/물품/.test(c)?"물품":"기타";}
+  function cmMatrix(G,cats){
+    var T=[{n:"공사·용역·물품 (일반 계약)",c:[]},{n:"물품 · 나라장터 쇼핑몰 구매",c:[]}];
+    cats.forEach(function(c){var nara=G.r.some(function(r){return r.c===c&&/m[456]/.test(cmCls(r.m));});T[nara?1:0].c.push(c);});
+    return T.filter(function(t){return t.c.length;}).map(function(t){
+      var K=[];G.r.forEach(function(r){if(t.c.indexOf(r.c)<0)return;var k=cmCls(r.m);if(K.indexOf(k)<0)K.push(k);});var KO=["m0","m1","m2","m3","m6","m4","m5","m7"];K.sort(function(x,y){return KO.indexOf(x)-KO.indexOf(y);});var FN=[];
+      var rows=t.c.map(function(c){return {c:c,g:cmGrp(c)};}),h='<div class="cm-tw"><table class="cm-mx"><caption>'+esc(t.n)+'</caption><colgroup><col class="c1"><col class="c2">'+K.map(function(){return '<col>';}).join("")+'</colgroup><thead><tr><th class="g" colspan="2">구분</th>'+
+        K.map(function(k){return '<th class="'+k+'"><b>'+CMN[k][0]+'</b>'+(CMN[k][1]?'<small>'+CMN[k][1]+'</small>':'')+'</th>';}).join("")+'</tr></thead><tbody>';
+      rows.forEach(function(o,ri){var first=!ri||rows[ri-1].g!==o.g,span=rows.filter(function(q){return q.g===o.g;}).length,nm=o.c.replace(/^물품\((일반 구매|나라장터)\)\s*/,function(a,b){return b==="일반 구매"?"일반 구매 (나라장터 미등록)":"";})||o.c;
+        h+='<tr class="'+(first?"gs":"")+'" data-cmh>'+(first?'<th class="gl" rowspan="'+span+'" scope="rowgroup"><span>'+esc(o.g)+'</span></th>':'')+'<th scope="row" class="rn">'+esc(nm)+'</th>'+
+          K.map(function(k){var R=G.r.filter(function(r){return r.c===o.c&&cmCls(r.m)===k;}),M=R.filter(function(r){return !r.o;}),O=R.filter(function(r){return r.o;});
+            if(!R.length)return '<td class="'+k+' no">–</td>';var r0=M[0]||O[0],q=r0.a==null?(r0.b!=null?Math.max(1,Math.floor(r0.b*0.5)):1e8):r0.a+(r0.ai?0:1);
+            return '<td class="'+k+'"><button type="button" data-cmfind="'+esc(o.c)+'|'+q+'" title="'+esc(R.map(function(r){return r.m+" · "+cmRng(r)+(r.t?" · "+r.t:"");}).join("\n"))+'">'+
+              M.map(cmRngH).join("")+O.map(function(r){var ft=cmRng(r)+" — "+String(r.t||"").replace(/\s*\(금액 제한 없음\)/,""),fi=FN.indexOf(ft);if(fi<0){FN.push(ft);fi=FN.length-1;}
+                return '<span class="cm-sp"><em>특례'+(fi+1)+'</em>'+esc(cmRng(r))+'</span>';}).join("")+'</button></td>';}).join("")+'</tr>';});
+      h+='</tbody></table>';if(FN.length)h+='<ul class="cm-fn">'+FN.map(function(x,k){return '<li><em>특례'+(k+1)+'</em>'+esc(x)+'</li>';}).join("")+'</ul>';
+      return h+'</div>';}).join("");
   }
   function cmAmtIn(v){return v==null?"":cmFmt(v).replace(/원$/,"");}
   function renderCmEdit(el){
@@ -3280,7 +3296,9 @@
     if(t.classList.contains("cm-card")){t.classList.remove("cm-flash");void t.offsetWidth;t.classList.add("cm-flash");}}
   function cmQuery(){var i=document.getElementById("cm-q");if(!i)return;var q=i.value.trim().toLowerCase().replace(/\s+/g,""),n=0,N=document.querySelectorAll("#tc-cm [data-cmq]");
     Array.prototype.forEach.call(N,function(x){var ok=!q||x.textContent.toLowerCase().replace(/\s+/g,"").indexOf(q)>=0;x.hidden=!ok;if(ok)n++;});
-    Array.prototype.forEach.call(document.querySelectorAll("#tc-cm .ba-sec[id^=cm-g-],#cm-lad"),function(s){var any=s.querySelector("[data-cmq]:not([hidden])");s.hidden=!!q&&!any;});
+    var hr=0;Array.prototype.forEach.call(document.querySelectorAll("#tc-cm [data-cmh]"),function(x){var ok=!q||x.textContent.toLowerCase().replace(/\s+/g,"").indexOf(q)>=0;x.classList.toggle("dim",!!q&&!ok);x.classList.toggle("hit",!!q&&ok);if(q&&ok){hr++;n++;}});
+    var lad=document.getElementById("cm-lad");if(lad)lad.hidden=!!q&&!hr;
+    Array.prototype.forEach.call(document.querySelectorAll("#tc-cm .ba-sec[id^=cm-g-]"),function(s){var any=s.querySelector("[data-cmq]:not([hidden])");s.hidden=!!q&&!any;});
     var p=document.getElementById("cm-qn");if(p){p.hidden=!q;p.textContent=q?"‘"+i.value.trim()+"’ 찾은 결과 "+n+"개"+(n?"":" — 다른 낱말로 찾아 보세요"):"";}}
   document.addEventListener("input",function(e){
     if(e.target.id==="cm-amt"){cmAmt=e.target.value;var r=document.getElementById("cm-res");if(r)r.innerHTML=cmResult(cmG());return;}
