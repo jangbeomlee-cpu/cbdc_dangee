@@ -3123,7 +3123,7 @@
         return r;}).join("")+
       '</tbody><tfoot><tr><th scope="row">합계</th>'+gi.map(function(k){return '<td class="num">'+amt(T.g[k])+'</td>';}).join("")+
       '<td class="num">'+amt(T.a)+'</td><td class="num">'+(T.a>0?"100%":"0%")+'</td><td class="num">'+amt(T.x)+'</td>'+q(T.x,T.a)+'<td class="num'+(T.a-T.x<0?' neg':'')+'">'+amt(T.a-T.x)+'</td></tr></tfoot></table></div></section>';
-    h+='<p class="tc-note">각 사업 ‘사업비 구성 및 집행현황’을 모은 화면입니다. 넣을 관리탭은 사업마다 ‘연결할 관리탭 선택’ 설정을 따릅니다. 관급자재 계약금액은 조달수수료 포함, 집행금액은 각 계약의 총 지급액입니다. 금액·막대에 마우스를 올리면 자세한 값이 보입니다. 다른 화면으로 옮긴 뒤에는 마우스 뒤로 가기 단추(또는 Alt+←, 화면 왼쪽 아래 ‘← 이전 화면’)로 돌아올 수 있습니다.</p></div>';
+    h+='<p class="tc-note">각 사업 ‘사업비 구성 및 집행현황’을 모은 화면입니다. 넣을 관리탭은 사업마다 ‘연결할 관리탭 선택’ 설정을 따릅니다. 관급자재 계약금액은 조달수수료 포함, 집행금액은 각 계약의 총 지급액입니다. 금액·막대에 마우스를 올리면 자세한 값이 보입니다. 다른 화면으로 옮긴 뒤에는 마우스 뒤로 가기 단추(또는 Alt+←)로 돌아올 수 있습니다.</p></div>';
     el.innerHTML=h;
   }
   document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-budallx]")){budAllX=!budAllX;renderBudAll();}});
@@ -3350,19 +3350,15 @@
     el.innerHTML=h;
   }
 
-  /* 이전 화면으로(2026-12): 화면(sel·sub)이 바뀔 때마다 앞 화면과 스크롤 위치를 쌓고, 마우스 뒤로 단추·Alt+←·'← 이전 화면'으로 돌아간다 */
+  /* 이전 화면으로(2026-12): 화면(sel·sub)이 바뀔 때마다 앞 화면과 스크롤 위치를 쌓고, 마우스 뒤로 단추·Alt+←로 돌아간다 */
   var navH=[],navCur=null,navBack=false;
   function navTrack(){var k=sel+"|"+sub;
     if(navCur&&navCur.k!==k&&!navBack){navH.push({s:navCur.s,u:navCur.u,y:navCur.y,k:navCur.k});if(navH.length>30)navH.shift();}
     if(!navCur||navCur.k!==k)navCur={s:sel,u:sub,k:k,y:navBack?navCur&&navCur.y||0:0};navBack=false;
-    var b=document.getElementById("navback");
-    if(!b){b=document.createElement("button");b.id="navback";b.type="button";b.setAttribute("data-navback","1");document.body.appendChild(b);}
-    var L=navH[navH.length-1];b.hidden=!L;if(L)b.innerHTML='<span aria-hidden="true">←</span> 이전 화면 <small>'+esc(locLabel(L.s,L.u))+'</small>';
   }
   function navGo(){var L=navH.pop();if(!L)return false;navBack=true;sel=L.s;sub=L.u;dcC=0;dcRev=-1;dcReset();spSvc=null;sedit=-1;sdelAsk=-1;msel=-1;dedit=-1;ddelAsk=-1;
     if(sel>=0&&!projects[sel])sel=-1;render();navCur.y=L.y;var y=L.y;setTimeout(function(){window.scrollTo(0,y);},0);return true;}
   window.addEventListener("scroll",function(){if(navCur)navCur.y=window.scrollY;},{passive:true});
-  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-navback]")){e.stopPropagation();navGo();}},true);
   function navMouse(e){if(e.button===3&&navH.length){e.preventDefault();if(e.type==="mouseup")navGo();}}
   document.addEventListener("mousedown",navMouse);document.addEventListener("mouseup",navMouse);
   document.addEventListener("keydown",function(e){if(e.altKey&&e.key==="ArrowLeft"&&navH.length&&!busy()){e.preventDefault();navGo();}});
