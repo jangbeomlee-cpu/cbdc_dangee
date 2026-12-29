@@ -3221,6 +3221,9 @@
     var TB=[["lad","금액 기준표"]];if(G.p.length)TB.push(["po","발주의뢰 절차"]);
     CMG.forEach(function(g,gi){if(G.s.some(function(s){return s.g===g;})||g==="일상감사")TB.push(["g"+gi,g]);});if(G.h.length)TB.push(["his","개정 이력"]);
     if(!TB.some(function(t){return t[0]===cmTab;}))cmTab="lad";var TN=G.tn||{};function tnm(k,d){return TN[k]||d;}
+    function refKey(y){/* ‘이름’으로 다른 탭을 가리키면 그 탭 키 */var m=String(y).match(/[‘'"“]([^’'"”]+)[’'"”]/);if(!m)return null;var q=m[1].replace(/\s+/g,"");
+      var hit=null;TB.forEach(function(t){var k=t[0],nm=[t[1],TN[k]];if(k[0]==="g"){var g=CMG[+k.slice(1)];nm.push(g==="계약방법"?"계약방법별 설명":g==="낙찰자 결정"?"낙찰자 결정방법":g==="일상감사"?"공사 일상감사의 범위":g);}
+        if(!hit&&nm.some(function(n){return n&&String(n).replace(/\s+/g,"")===q;}))hit=k;});return hit;}
     h+='<nav class="cm-nav" aria-label="계약방법 내용 선택"><div class="cm-tabs" role="tablist">'+TB.map(function(t){return '<button type="button" role="tab" data-cmtab="'+t[0]+'" aria-selected="'+(t[0]===cmTab)+'">'+esc(tnm(t[0],t[1]))+'</button>';}).join("")+'</div>'+
       '<button type="button" class="cm-tnb" data-cmtn="1" aria-expanded="'+cmTn+'">✎ 탭 이름 수정</button></nav>';
     if(cmTn)h+='<form id="cm-tnf" class="cm-tnf" onsubmit="return false"><div class="cm-tnh"><b>탭 이름 수정</b><span>비워 두면 원래 이름을 씁니다</span></div><div class="cm-tng">'+
@@ -3236,16 +3239,24 @@
     if(G.p.length)h+='<section class="ba-sec" id="cm-po" data-cmt="po"><div class="ba-sh"><h3>'+esc(tnm("po","발주의뢰 절차"))+'</h3><span>위에서부터 순서대로 진행 · 모두 '+G.p.length+'단계</span><button type="button" class="cbtn cm-x" data-cmedit="po">✎ 절차 수정</button></div>'+
       '<ol class="cm-flow" aria-hidden="true">'+G.p.map(function(x,k){return '<li><b>'+(k+1)+'</b><span>'+esc(x.t)+'</span></li>';}).join("")+'</ol>'+
       '<div class="cm-tw"><table class="cm-pt"><colgroup><col class="c1"><col class="c2"><col><col class="c4"></colgroup><thead><tr><th>순서</th><th>단계</th><th>주요 내용</th><th>첨부·협조</th></tr></thead><tbody>'+
-      G.p.map(function(x,k){return '<tr data-cmh><td class="no"><b>'+(k+1)+'</b></td><th scope="row">'+esc(x.t)+'</th><td>'+cmLine(x.d||"")+'</td><td class="w">'+(x.w?String(x.w).split(/\s*,\s*/).map(function(y){return '<span>'+esc(y)+'</span>';}).join(""):'<em>–</em>')+'</td></tr>';}).join("")+'</tbody></table></div></section>';
+      G.p.map(function(x,k){return '<tr data-cmh><td class="no"><b>'+(k+1)+'</b></td><th scope="row">'+esc(x.t)+'</th><td>'+cmLine(x.d||"")+'</td><td class="w">'+(x.w?String(x.w).split(/\s*,\s*/).map(function(y){var rk=refKey(y);return rk?'<button type="button" class="cm-ref" data-cmpop="'+rk+'" title="눌러서 내용을 팝업으로 봅니다">'+esc(y)+'<i aria-hidden="true">↗</i></button>':'<span>'+esc(y)+'</span>';}).join(""):'<em>–</em>')+'</td></tr>';}).join("")+'</tbody></table></div></section>';
     CMG.forEach(function(g,gi){var S=G.s.filter(function(s){return s.g===g;});if(!S.length&&g!=="일상감사")return;
       h+='<section class="ba-sec" id="cm-g-'+gi+'" data-cmt="g'+gi+'"><div class="ba-sh"><h3>'+esc(TN["g"+gi]||(g==="계약방법"?"계약방법별 설명":g==="낙찰자 결정"?"낙찰자 결정방법":g==="일상감사"?"공사 일상감사의 범위":g))+'</h3></div>';
       if(g==="일상감사"&&G.a.length){var K=[];G.a.forEach(function(a){if(K.indexOf(a.k)<0)K.push(a.k);});
-        h+='<div class="cm-aut" data-cmq>'+K.map(function(k){return '<div class="cm-au-r"><b>'+esc(k)+'</b><ul>'+G.a.filter(function(a){return a.k===k;}).map(function(a){return '<li><span>'+esc(a.n)+'</span><strong>'+esc(cmFmt(a.v))+(a.i?" 이상":" 초과")+'</strong></li>';}).join("")+'</ul></div>';}).join("")+'<p class="cm-hint">추정가격 기준. 금액으로 찾기에서 계약방법(일반입찰=제한·일반경쟁, 지명입찰, 수의계약)에 맞춰 대상 여부를 함께 보여 줍니다.</p></div>';}
+        h+='<div class="cm-aut" data-cmq>'+K.map(function(k){return '<div class="cm-au-r"><b>'+esc(k)+'</b><ul>'+G.a.filter(function(a){return a.k===k;}).map(function(a){return '<li><span>'+esc(a.n)+'</span><strong>'+esc(cmFmt(a.v))+(a.i?" 이상":" 초과")+'</strong></li>';}).join("")+'</ul></div>';}).join("")+'<p class="cm-hint">추정가격 기준. 금액 기준표 칸을 누르면 ‘계약방법 확인’에서 계약방법(일반입찰=제한·일반경쟁, 지명입찰, 수의계약)에 맞춰 대상 여부를 함께 보여 줍니다.</p></div>';}
       h+='<div class="cm-cards'+(g==="원칙"||g==="유의사항"?" one":"")+'">'+S.map(function(s){return '<article class="cm-card '+(g==="계약방법"?cmCls(s.h):"")+'" id="'+esc(s.id)+'" data-cmq><h4>'+esc(s.h)+'</h4>'+cmItems(s.it)+'</article>';}).join("")+'</div></section>';});
     if(G.h.length)h+='<section class="ba-sec" id="cm-his" data-cmt="his"><div class="ba-sh"><h3>'+esc(tnm("his","개정 이력"))+'</h3></div><ol class="cm-his">'+G.h.slice().reverse().map(function(x){return '<li><b>'+esc(x.d?dots(x.d):"-")+'</b><span>'+esc(x.t||"(내용 없음)")+'</span></li>';}).join("")+'</ol></section>';
     h+='<p class="tc-note">‘계약방법 등 정리사항’ 자료를 정리한 화면입니다. 실제 계약은 최신 지방계약법령·조달청 기준을 확인하세요. 지침이 바뀌면 ‘지침 수정’에서 금액 기준표·설명·일상감사 기준을 고치고 개정 내용을 남길 수 있습니다.</p></div>';
     el.innerHTML=h;cmShow();
   }
+  var cmPopBack=null;
+  function cmPopClose(){var o=document.getElementById("cm-pop");if(!o)return;o.remove();document.body.classList.remove("cm-popon");if(cmPopBack&&cmPopBack.isConnected)cmPopBack.focus({preventScroll:true});cmPopBack=null;}
+  function cmPopOpen(k,from){cmPopClose();var sec=document.querySelector(k==="lad"?"#cm-lad":'#tc-cm [data-cmt="'+k+'"]');if(!sec)return;
+    var c=sec.cloneNode(true),h3=c.querySelector(".ba-sh h3"),sp=c.querySelector(".ba-sh>span"),tt=h3?h3.textContent:"",ds=sp?sp.textContent:"";
+    var sh=c.querySelector(".ba-sh");if(sh)sh.remove();c.hidden=false;c.removeAttribute("id");c.removeAttribute("data-cmt");Array.prototype.forEach.call(c.querySelectorAll("[id]"),function(x){x.removeAttribute("id");});
+    var o=document.createElement("div");o.id="cm-pop";o.className="cm-pop";o.setAttribute("data-cmpopx","1");
+    o.innerHTML='<div class="cm-pd" role="dialog" aria-modal="true" aria-labelledby="cm-popt"><header class="cm-ph"><div><h3 id="cm-popt">'+esc(tt)+'</h3>'+(ds?'<p>'+esc(ds)+'</p>':'')+'</div><button type="button" class="cm-pc" data-cmpopx="1">✕ 닫기</button></header><div class="ba cm cm-pb"></div></div>';
+    o.querySelector(".cm-pb").appendChild(c);document.body.appendChild(o);document.body.classList.add("cm-popon");cmPopBack=from||null;o.querySelector(".cm-pc").focus({preventScroll:true});}
   function cmShow(){Array.prototype.forEach.call(document.querySelectorAll("#tc-cm [data-cmt]"),function(x){x.hidden=x.getAttribute("data-cmt")!==cmTab;});
     Array.prototype.forEach.call(document.querySelectorAll("#tc-cm [data-cmtab]"),function(b){b.setAttribute("aria-selected",String(b.getAttribute("data-cmtab")===cmTab));});}
   var CMN={m0:["수의계약","1인 견적"],m1:["소액수의계약","2인 이상 견적"],m2:["제한경쟁입찰","지역·실적 제한 등"],m3:["일반경쟁입찰",""],m4:["2단계경쟁","제안요청 · 지명경쟁"],m5:["2단계경쟁","제안공고 · 일반경쟁"],m6:["다수공급자·단가계약","나라장터 쇼핑몰"],m7:["기타",""]};
@@ -3335,6 +3346,9 @@
   document.addEventListener("click",function(e){
     var t;
     if((t=e.target.closest("[data-cmgo]"))){cmFocus(t.getAttribute("data-cmgo"));return;}
+    if((t=e.target.closest("[data-cmpop]"))){cmPopOpen(t.getAttribute("data-cmpop"),t);return;}
+    if(document.getElementById("cm-pop")){var px=e.target.closest("[data-cmpopx]");if(px&&(px.classList.contains("cm-pc")||e.target===px)){cmPopClose();return;}
+      if(e.target.closest("#cm-pop [data-cmfind]")){var fb=e.target.closest("[data-cmfind]").getAttribute("data-cmfind");cmPopClose();var tb=document.querySelector('#cm-lad [data-cmfind="'+fb.replace(/"/g,'\\"')+'"]');if(tb)tb.click();return;}}
     if(e.target.closest("[data-cmtn]")){cmTn=!cmTn;renderCm();if(cmTn){var ti=document.querySelector("#cm-tnf input");if(ti)ti.focus();}return;}
     if(e.target.closest("[data-cmtnno]")){cmTn=false;renderCm();return;}
     if(e.target.closest("[data-cmtnrs]")){cmTnSave({});return;}
@@ -3366,6 +3380,7 @@
   });
   document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="cm-amt")e.preventDefault();
     if(e.key==="Escape"&&cmOpen&&e.target.closest&&e.target.closest("#cm-find")){cmOpen=false;renderCm();cmFocus("cm-lad");}
+    if(e.key==="Escape"&&document.getElementById("cm-pop")){cmPopClose();return;}
     if(e.key==="Escape"&&cmTn&&e.target.closest&&e.target.closest("#cm-tnf")){cmTn=false;renderCm();}});
   /* 1. 사업비 집행현황(전 사업): 사업마다 budRows(p)(각 사업의 연결 선택 그대로)를 구분별로 모아 한 표로 */
   var budAllX=false;

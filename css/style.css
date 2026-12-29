@@ -1420,3 +1420,18 @@ form.cm-tnf{display:block;margin:0;padding:18px 34px 20px;background:color-mix(i
 .cm-tna{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 @media(max-width:640px){form.cm-tnf{padding:16px 18px}}
 .cm-tna .cbtn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700;padding-left:22px;padding-right:22px}
+/* 발주의뢰 절차 참고 팝업 (2026-12) */
+.cm-pt td.w .cm-ref{display:inline-flex;align-items:center;gap:6px;margin:0 6px 6px 0;padding:2px 10px;border-radius:6px;font:inherit;font-size:15px;cursor:pointer;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent);font-weight:600;text-align:left;transition:background .15s,box-shadow .15s}
+.cm-pt td.w .cm-ref i{font-style:normal;font-size:15px}
+.cm-pt td.w .cm-ref:hover{background:color-mix(in srgb,var(--accent) 14%,var(--surface));box-shadow:0 4px 12px -6px color-mix(in srgb,var(--accent) 60%,transparent)}
+body.cm-popon{overflow:hidden}
+.cm-pop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,16,38,.55);animation:cmpf .18s ease}
+.cm-pd{width:min(1240px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;background:var(--panel);border-radius:20px;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,10,40,.55);animation:cmpu .2s ease}
+.cm-ph{flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 26px;background:linear-gradient(135deg,var(--hero-a,#071d45),var(--hero-c,#0d4a9c));color:#fff;border-bottom:3px solid var(--gold,#b8924a)}
+.cm-ph h3{margin:0;font-size:19px;font-weight:800;color:#fff}.cm-ph p{margin:4px 0 0;font-size:15px;color:rgba(255,255,255,.78)}
+.cm-pc{flex:none;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:7px 18px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.cm-pc:hover{background:rgba(255,255,255,.24)}
+.cm-pb{overflow:auto;padding-bottom:22px}
+.cm-pb .ba-sec{padding-top:22px}
+@keyframes cmpf{from{opacity:0}}@keyframes cmpu{from{opacity:0;transform:translateY(12px)}}
+@media(max-width:640px){.cm-pop{padding:10px}.cm-ph{padding:14px 16px}}
