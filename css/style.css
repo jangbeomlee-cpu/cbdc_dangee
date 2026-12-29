@@ -1408,3 +1408,15 @@ body.pjv .subtabs .chip[aria-pressed="true"]{color:color-mix(in srgb,var(--pp) 7
 .cm-tools>button:hover{filter:brightness(1.1)}
 .cm-tools>button[aria-expanded="true"]{background:var(--surface2);color:var(--ink);border-color:var(--line)}
 #tc-cm .ba-sec[hidden]{display:none}
+/* 계약방법 탭 이름 수정 (2026-12) */
+.cm-tnb{border:1px dashed color-mix(in srgb,var(--accent) 50%,var(--line));background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:7px 16px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.cm-tnb:hover,.cm-tnb[aria-expanded="true"]{border-style:solid;border-color:var(--accent)}
+form.cm-tnf{display:block;margin:0;padding:18px 34px 20px;background:color-mix(in srgb,var(--accent) 4%,var(--panel));border-bottom:1px solid var(--line)}
+.cm-tnh{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}.cm-tnh b{font-size:16px}.cm-tnh span{font-size:15px;color:var(--sub)}
+.cm-tng{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 14px}
+.cm-tng label{display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--sub)}
+.cm-tng input{font:inherit;font-size:15px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.cm-tng input:focus{outline:2px solid color-mix(in srgb,var(--accent) 40%,transparent);border-color:var(--accent)}
+.cm-tna{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media(max-width:640px){form.cm-tnf{padding:16px 18px}}
+.cm-tna .cbtn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700;padding-left:22px;padding-right:22px}

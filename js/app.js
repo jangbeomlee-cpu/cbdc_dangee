@@ -3165,6 +3165,7 @@
       s:o.s.filter(function(x){return x&&x.h;}).slice(0,100).map(function(x,k){return {id:cmStr(x.id||("s"+k),20),g:CMG.indexOf(x.g)>=0?x.g:"유의사항",h:cmStr(x.h,80),it:cmStr(x.it,4000)};}),
       a:o.a.filter(function(x){return x&&x.k&&x.n;}).slice(0,100).map(function(x,k){return {id:cmStr(x.id||("a"+k),20),k:cmStr(x.k,30),n:cmStr(x.n,60),c:cmStr(x.c,300),v:cmNum(x.v),i:x.i?1:0};}),
       p:(Array.isArray(o.p)?o.p:JSON.parse(JSON.stringify(CMDEF.p))).filter(function(x){return x&&x.t;}).slice(0,40).map(function(x,k){return {id:cmStr(x.id||("p"+k),20),t:cmStr(x.t,80),d:cmStr(x.d,600),w:cmStr(x.w,300)};}),
+      tn:(function(t){var r={};if(t&&typeof t==="object")Object.keys(t).forEach(function(k){if(/^(lad|po|his|g\d)$/.test(k)){var v=cmStr(t[k],30).trim();if(v)r[k]=v;}});return r;})(o.tn),
       h:(Array.isArray(o.h)?o.h:[]).filter(function(x){return x&&(x.d||x.t);}).slice(-50).map(function(x){return {d:/^\d{4}-\d{2}-\d{2}$/.test(x.d||"")?x.d:"",t:cmStr(x.t,300)};})};
   }
   function cmG(){return cmOk(cms)||JSON.parse(JSON.stringify(CMDEF));}
@@ -3188,7 +3189,7 @@
   function cmSecFor(G,m){var hd=String(m).split(/[(<]/)[0].trim();
     return G.s.filter(function(s){return s.g==="계약방법"&&s.h===m;})[0]||G.s.filter(function(s){return s.g==="계약방법"&&s.h.split(/[(<]/)[0].trim()===hd;})[0]||
       G.s.filter(function(s){return s.g==="계약방법"&&(/다수공급|단가|나라장터/.test(m)?/나라장터/.test(s.h):s.it.indexOf(hd)>=0);})[0]||null;}
-  var cmCat="",cmAmt="",cmOpen=false,cmTab="lad",cmEd=false,cmDraft=null,cmMsg="",cmRsAsk=false;
+  var cmCat="",cmAmt="",cmOpen=false,cmTab="lad",cmTn=false,cmEd=false,cmDraft=null,cmMsg="",cmRsAsk=false;
   function cmResult(G){
     var cats=cmCats(G);if(cats.indexOf(cmCat)<0)cmCat=cats[0]||"";var v=cmParse(cmAmt);
     if(!cmAmt.trim())return '<p class="cm-hint">구분을 고르고 추정가격을 넣으면 계약방법·낙찰자 결정방법·일상감사 대상 여부가 나옵니다. 예) 3억, 1.6억, 2천만, 45000000</p>';
@@ -3219,25 +3220,29 @@
     if(cmMsg)h+='<p class="cm-msg" role="status">'+esc(cmMsg)+'</p>';
     var TB=[["lad","금액 기준표"]];if(G.p.length)TB.push(["po","발주의뢰 절차"]);
     CMG.forEach(function(g,gi){if(G.s.some(function(s){return s.g===g;})||g==="일상감사")TB.push(["g"+gi,g]);});if(G.h.length)TB.push(["his","개정 이력"]);
-    if(!TB.some(function(t){return t[0]===cmTab;}))cmTab="lad";
-    h+='<nav class="cm-nav" aria-label="계약방법 내용 선택"><div class="cm-tabs" role="tablist">'+TB.map(function(t){return '<button type="button" role="tab" data-cmtab="'+t[0]+'" aria-selected="'+(t[0]===cmTab)+'">'+esc(t[1])+'</button>';}).join("")+'</div></nav>';
+    if(!TB.some(function(t){return t[0]===cmTab;}))cmTab="lad";var TN=G.tn||{};function tnm(k,d){return TN[k]||d;}
+    h+='<nav class="cm-nav" aria-label="계약방법 내용 선택"><div class="cm-tabs" role="tablist">'+TB.map(function(t){return '<button type="button" role="tab" data-cmtab="'+t[0]+'" aria-selected="'+(t[0]===cmTab)+'">'+esc(tnm(t[0],t[1]))+'</button>';}).join("")+'</div>'+
+      '<button type="button" class="cm-tnb" data-cmtn="1" aria-expanded="'+cmTn+'">✎ 탭 이름 수정</button></nav>';
+    if(cmTn)h+='<form id="cm-tnf" class="cm-tnf" onsubmit="return false"><div class="cm-tnh"><b>탭 이름 수정</b><span>비워 두면 원래 이름을 씁니다</span></div><div class="cm-tng">'+
+      TB.map(function(t){return '<label><span>'+esc(t[1])+'</span><input name="'+t[0]+'" maxlength="30" value="'+esc(TN[t[0]]||"")+'" placeholder="'+esc(t[1])+'"></label>';}).join("")+
+      '</div><div class="cm-tna"><button type="submit" class="cbtn pri">저장</button><button type="button" class="cbtn" data-cmtnno="1">취소</button><button type="button" class="cbtn" data-cmtnrs="1">원래 이름으로</button></div></form>';
     if(cmOpen)h+='<section class="ba-sec cm-find" id="cm-find" data-cmt="lad"><div class="ba-sh"><h3>계약방법 확인</h3><span>추정가격 기준 · 구분·금액을 바꿔 볼 수 있습니다</span><button type="button" class="cbtn cm-x" data-cmclose="1" aria-label="계약방법 확인 닫기">✕ 닫기</button></div><form class="cm-ff" id="cm-ff" onsubmit="return false">'+
       '<label>구분<select id="cm-cat">'+cats.map(function(c){return '<option'+(c===cmCat?" selected":"")+'>'+esc(c)+'</option>';}).join("")+'</select></label>'+
       '<label>추정가격<input id="cm-amt" inputmode="decimal" value="'+esc(cmAmt)+'" placeholder="예) 3억, 2천만" autocomplete="off"></label>'+
       '<div class="cm-quick">'+[["2천만","2천만"],["1억","1억"],["3억","3억"],["10억","10억"],["100억","100억"]].map(function(q){return '<button type="button" class="cbtn" data-cmamt="'+q[0]+'">'+q[1]+'</button>';}).join("")+'</div></form>'+
       '<div id="cm-res" aria-live="polite">'+cmResult(G)+'</div></section>';
     /* 금액 기준표(2026-12 개편): 계약방법을 열로 한 표 2개(일반 계약 / 나라장터 구매). 칸에는 금액 구간만, 조건부는 칸 안 '특례' 줄 */
-    h+='<section class="ba-sec" id="cm-lad" data-cmt="lad"><div class="ba-sh"><h3>금액 기준표</h3><span>추정가격 기준 · 칸을 누르면 그 구분·금액의 계약방법·낙찰자 결정·일상감사 대상을 보여 줍니다</span></div>'+cmMatrix(G,cats)+'</section>';
-    if(G.p.length)h+='<section class="ba-sec" id="cm-po" data-cmt="po"><div class="ba-sh"><h3>발주의뢰 절차</h3><span>위에서부터 순서대로 진행 · 모두 '+G.p.length+'단계</span><button type="button" class="cbtn cm-x" data-cmedit="po">✎ 절차 수정</button></div>'+
+    h+='<section class="ba-sec" id="cm-lad" data-cmt="lad"><div class="ba-sh"><h3>'+esc(tnm("lad","금액 기준표"))+'</h3><span>추정가격 기준 · 칸을 누르면 그 구분·금액의 계약방법·낙찰자 결정·일상감사 대상을 보여 줍니다</span></div>'+cmMatrix(G,cats)+'</section>';
+    if(G.p.length)h+='<section class="ba-sec" id="cm-po" data-cmt="po"><div class="ba-sh"><h3>'+esc(tnm("po","발주의뢰 절차"))+'</h3><span>위에서부터 순서대로 진행 · 모두 '+G.p.length+'단계</span><button type="button" class="cbtn cm-x" data-cmedit="po">✎ 절차 수정</button></div>'+
       '<ol class="cm-flow" aria-hidden="true">'+G.p.map(function(x,k){return '<li><b>'+(k+1)+'</b><span>'+esc(x.t)+'</span></li>';}).join("")+'</ol>'+
       '<div class="cm-tw"><table class="cm-pt"><colgroup><col class="c1"><col class="c2"><col><col class="c4"></colgroup><thead><tr><th>순서</th><th>단계</th><th>주요 내용</th><th>첨부·협조</th></tr></thead><tbody>'+
       G.p.map(function(x,k){return '<tr data-cmh><td class="no"><b>'+(k+1)+'</b></td><th scope="row">'+esc(x.t)+'</th><td>'+cmLine(x.d||"")+'</td><td class="w">'+(x.w?String(x.w).split(/\s*,\s*/).map(function(y){return '<span>'+esc(y)+'</span>';}).join(""):'<em>–</em>')+'</td></tr>';}).join("")+'</tbody></table></div></section>';
     CMG.forEach(function(g,gi){var S=G.s.filter(function(s){return s.g===g;});if(!S.length&&g!=="일상감사")return;
-      h+='<section class="ba-sec" id="cm-g-'+gi+'" data-cmt="g'+gi+'"><div class="ba-sh"><h3>'+esc(g==="계약방법"?"계약방법별 설명":g==="낙찰자 결정"?"낙찰자 결정방법":g==="일상감사"?"공사 일상감사의 범위":g)+'</h3></div>';
+      h+='<section class="ba-sec" id="cm-g-'+gi+'" data-cmt="g'+gi+'"><div class="ba-sh"><h3>'+esc(TN["g"+gi]||(g==="계약방법"?"계약방법별 설명":g==="낙찰자 결정"?"낙찰자 결정방법":g==="일상감사"?"공사 일상감사의 범위":g))+'</h3></div>';
       if(g==="일상감사"&&G.a.length){var K=[];G.a.forEach(function(a){if(K.indexOf(a.k)<0)K.push(a.k);});
         h+='<div class="cm-aut" data-cmq>'+K.map(function(k){return '<div class="cm-au-r"><b>'+esc(k)+'</b><ul>'+G.a.filter(function(a){return a.k===k;}).map(function(a){return '<li><span>'+esc(a.n)+'</span><strong>'+esc(cmFmt(a.v))+(a.i?" 이상":" 초과")+'</strong></li>';}).join("")+'</ul></div>';}).join("")+'<p class="cm-hint">추정가격 기준. 금액으로 찾기에서 계약방법(일반입찰=제한·일반경쟁, 지명입찰, 수의계약)에 맞춰 대상 여부를 함께 보여 줍니다.</p></div>';}
       h+='<div class="cm-cards'+(g==="원칙"||g==="유의사항"?" one":"")+'">'+S.map(function(s){return '<article class="cm-card '+(g==="계약방법"?cmCls(s.h):"")+'" id="'+esc(s.id)+'" data-cmq><h4>'+esc(s.h)+'</h4>'+cmItems(s.it)+'</article>';}).join("")+'</div></section>';});
-    if(G.h.length)h+='<section class="ba-sec" id="cm-his" data-cmt="his"><div class="ba-sh"><h3>개정 이력</h3></div><ol class="cm-his">'+G.h.slice().reverse().map(function(x){return '<li><b>'+esc(x.d?dots(x.d):"-")+'</b><span>'+esc(x.t||"(내용 없음)")+'</span></li>';}).join("")+'</ol></section>';
+    if(G.h.length)h+='<section class="ba-sec" id="cm-his" data-cmt="his"><div class="ba-sh"><h3>'+esc(tnm("his","개정 이력"))+'</h3></div><ol class="cm-his">'+G.h.slice().reverse().map(function(x){return '<li><b>'+esc(x.d?dots(x.d):"-")+'</b><span>'+esc(x.t||"(내용 없음)")+'</span></li>';}).join("")+'</ol></section>';
     h+='<p class="tc-note">‘계약방법 등 정리사항’ 자료를 정리한 화면입니다. 실제 계약은 최신 지방계약법령·조달청 기준을 확인하세요. 지침이 바뀌면 ‘지침 수정’에서 금액 기준표·설명·일상감사 기준을 고치고 개정 내용을 남길 수 있습니다.</p></div>';
     el.innerHTML=h;cmShow();
   }
@@ -3330,6 +3335,9 @@
   document.addEventListener("click",function(e){
     var t;
     if((t=e.target.closest("[data-cmgo]"))){cmFocus(t.getAttribute("data-cmgo"));return;}
+    if(e.target.closest("[data-cmtn]")){cmTn=!cmTn;renderCm();if(cmTn){var ti=document.querySelector("#cm-tnf input");if(ti)ti.focus();}return;}
+    if(e.target.closest("[data-cmtnno]")){cmTn=false;renderCm();return;}
+    if(e.target.closest("[data-cmtnrs]")){cmTnSave({});return;}
     if((t=e.target.closest("[data-cmtab]"))){cmTab=t.getAttribute("data-cmtab");var qi=document.getElementById("cm-q");if(qi&&qi.value){qi.value="";cmQuery();}cmShow();
       var nv=document.querySelector("#tc-cm .cm-nav");if(nv&&nv.getBoundingClientRect().top<0)window.scrollTo({top:nv.getBoundingClientRect().top+window.scrollY-90,behavior:"smooth"});return;}
     if((t=e.target.closest("[data-cmamt]"))){cmAmt=t.getAttribute("data-cmamt");var a=document.getElementById("cm-amt");if(a)a.value=cmAmt;var r=document.getElementById("cm-res");if(r)r.innerHTML=cmResult(cmG());return;}
@@ -3348,14 +3356,17 @@
       if(q[0]==="add"){var rows=document.querySelectorAll(q[1]==="r"?"#cmf tr[data-cmr]":q[1]==="s"?"#cmf [data-cms]":q[1]==="p"?"#cmf tr[data-cmp]":"#cmf tr[data-cma]"),last=rows[rows.length-1];if(last){last.scrollIntoView({block:"center",inline:"nearest"});var i0=last.querySelector("input,select");if(i0)i0.focus();}}
       return;}
   });
+  function cmTnSave(tn){var G=cmG();G.tn=tn;var o=cmOk([G]);if(!o)return;cms=JSON.stringify(o)===JSON.stringify(cmOk([CMDEF]))?[]:[o];put(CMKEY);cmTn=false;cmMsg=Object.keys(o.tn).length?"탭 이름을 저장했습니다.":"탭 이름을 원래대로 되돌렸습니다.";renderCm();}
+  document.addEventListener("submit",function(e){if(e.target.id!=="cm-tnf")return;e.preventDefault();var tn={};Array.prototype.forEach.call(e.target.querySelectorAll("input[name]"),function(i){var v=i.value.trim();if(v&&v!==i.placeholder)tn[i.name]=v;});cmTnSave(tn);});
   document.addEventListener("submit",function(e){if(e.target.id!=="cmf")return;e.preventDefault();
     var f=e.target,D=cmRead(f);if(D.bad){cmDraft=D;cmMsg=D.bad;delete D.bad;renderCm();return;}delete D.bad;
-    var hd=f.elements.hd.value,ht=f.elements.ht.value.trim();if(ht)D.h.push({d:hd,t:ht});
+    var hd=f.elements.hd.value,ht=f.elements.ht.value.trim();if(ht)D.h.push({d:hd,t:ht});D.tn=cmG().tn||{};
     var o=cmOk([D]);if(!o){cmMsg="저장할 수 없습니다. 비어 있는 칸을 확인해 주세요.";cmDraft=D;renderCm();return;}
     cms=JSON.stringify(o)===JSON.stringify(cmOk([CMDEF]))?[]:[o];put(CMKEY);cmEd=false;cmDraft=null;cmRsAsk=false;cmMsg="지침을 저장했습니다."+(ht?" 개정 이력에 남겼습니다.":"");renderCm();
   });
   document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="cm-amt")e.preventDefault();
-    if(e.key==="Escape"&&cmOpen&&e.target.closest&&e.target.closest("#cm-find")){cmOpen=false;renderCm();cmFocus("cm-lad");}});
+    if(e.key==="Escape"&&cmOpen&&e.target.closest&&e.target.closest("#cm-find")){cmOpen=false;renderCm();cmFocus("cm-lad");}
+    if(e.key==="Escape"&&cmTn&&e.target.closest&&e.target.closest("#cm-tnf")){cmTn=false;renderCm();}});
   /* 1. 사업비 집행현황(전 사업): 사업마다 budRows(p)(각 사업의 연결 선택 그대로)를 구분별로 모아 한 표로 */
   var budAllX=false;
   function renderBudAll(){
