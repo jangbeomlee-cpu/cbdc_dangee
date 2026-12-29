@@ -3220,16 +3220,14 @@
     var TB=[["lad","금액 기준표"]];if(G.p.length)TB.push(["po","발주의뢰 절차"]);
     CMG.forEach(function(g,gi){if(G.s.some(function(s){return s.g===g;})||g==="일상감사")TB.push(["g"+gi,g]);});if(G.h.length)TB.push(["his","개정 이력"]);
     if(!TB.some(function(t){return t[0]===cmTab;}))cmTab="lad";
-    h+='<nav class="cm-nav" aria-label="계약방법 내용 선택"><div class="cm-tabs" role="tablist">'+TB.map(function(t){return '<button type="button" role="tab" data-cmtab="'+t[0]+'" aria-selected="'+(t[0]===cmTab)+'">'+esc(t[1])+'</button>';}).join("")+'</div>'+
-      '<div class="cm-tools"><button type="button" class="cm-fbtn" data-cmopen="1" aria-expanded="'+cmOpen+'">'+(cmOpen?"금액으로 찾기 닫기":"🔍 금액으로 찾기")+'</button>'+
-      '<label class="cm-q"><span>찾기</span><input id="cm-q" type="search" placeholder="예) 적격심사, 1.6억, 관급자재" autocomplete="off"></label></div></nav><p class="cm-qn" id="cm-qn" hidden></p>';
-    if(cmOpen)h+='<section class="ba-sec cm-find" id="cm-find" data-cmt="lad"><div class="ba-sh"><h3>금액으로 찾기</h3><span>추정가격 기준</span><button type="button" class="cbtn cm-x" data-cmclose="1" aria-label="금액으로 찾기 닫기">✕ 닫기</button></div><form class="cm-ff" id="cm-ff" onsubmit="return false">'+
+    h+='<nav class="cm-nav" aria-label="계약방법 내용 선택"><div class="cm-tabs" role="tablist">'+TB.map(function(t){return '<button type="button" role="tab" data-cmtab="'+t[0]+'" aria-selected="'+(t[0]===cmTab)+'">'+esc(t[1])+'</button>';}).join("")+'</div></nav>';
+    if(cmOpen)h+='<section class="ba-sec cm-find" id="cm-find" data-cmt="lad"><div class="ba-sh"><h3>계약방법 확인</h3><span>추정가격 기준 · 구분·금액을 바꿔 볼 수 있습니다</span><button type="button" class="cbtn cm-x" data-cmclose="1" aria-label="계약방법 확인 닫기">✕ 닫기</button></div><form class="cm-ff" id="cm-ff" onsubmit="return false">'+
       '<label>구분<select id="cm-cat">'+cats.map(function(c){return '<option'+(c===cmCat?" selected":"")+'>'+esc(c)+'</option>';}).join("")+'</select></label>'+
       '<label>추정가격<input id="cm-amt" inputmode="decimal" value="'+esc(cmAmt)+'" placeholder="예) 3억, 2천만" autocomplete="off"></label>'+
       '<div class="cm-quick">'+[["2천만","2천만"],["1억","1억"],["3억","3억"],["10억","10억"],["100억","100억"]].map(function(q){return '<button type="button" class="cbtn" data-cmamt="'+q[0]+'">'+q[1]+'</button>';}).join("")+'</div></form>'+
       '<div id="cm-res" aria-live="polite">'+cmResult(G)+'</div></section>';
     /* 금액 기준표(2026-12 개편): 계약방법을 열로 한 표 2개(일반 계약 / 나라장터 구매). 칸에는 금액 구간만, 조건부는 칸 안 '특례' 줄 */
-    h+='<section class="ba-sec" id="cm-lad" data-cmt="lad"><div class="ba-sh"><h3>금액 기준표</h3><span>추정가격 기준 · 칸을 누르면 그 금액으로 찾습니다</span>'+(cmOpen?'':'<button type="button" class="cbtn cm-x" data-cmopen="1">🔍 금액으로 찾기</button>')+'</div>'+cmMatrix(G,cats)+'</section>';
+    h+='<section class="ba-sec" id="cm-lad" data-cmt="lad"><div class="ba-sh"><h3>금액 기준표</h3><span>추정가격 기준 · 칸을 누르면 그 구분·금액의 계약방법·낙찰자 결정·일상감사 대상을 보여 줍니다</span></div>'+cmMatrix(G,cats)+'</section>';
     if(G.p.length)h+='<section class="ba-sec" id="cm-po" data-cmt="po"><div class="ba-sh"><h3>발주의뢰 절차</h3><span>위에서부터 순서대로 진행 · 모두 '+G.p.length+'단계</span><button type="button" class="cbtn cm-x" data-cmedit="po">✎ 절차 수정</button></div>'+
       '<ol class="cm-flow" aria-hidden="true">'+G.p.map(function(x,k){return '<li><b>'+(k+1)+'</b><span>'+esc(x.t)+'</span></li>';}).join("")+'</ol>'+
       '<div class="cm-tw"><table class="cm-pt"><colgroup><col class="c1"><col class="c2"><col><col class="c4"></colgroup><thead><tr><th>순서</th><th>단계</th><th>주요 내용</th><th>첨부·협조</th></tr></thead><tbody>'+
