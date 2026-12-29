@@ -1326,3 +1326,13 @@ form.cm-f{display:block;margin-top:0}form.cm-ff{grid-template-columns:none;margi
 .cm-fn{list-style:none;margin:0;padding:14px 22px 16px;display:flex;flex-wrap:wrap;gap:6px 24px;border-top:1px solid var(--line);background:var(--surface2);font-size:15px;color:var(--sub)}
 .cm-fn em{font-style:normal;font-weight:700;color:var(--m0);margin-right:8px;padding:0 6px;border:1px solid color-mix(in srgb,var(--m0) 45%,transparent);border-radius:4px}
 .cm-mx thead th.g{vertical-align:bottom}
+.cm .ba-sh .cm-x{margin-left:auto;align-self:center}
+.cm-nav>button.cm-fbtn{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.cm-nav>button.cm-fbtn:hover{color:var(--on-accent);filter:brightness(1.1)}
+.cm-nav>button.cm-fbtn[aria-expanded="true"]{background:var(--surface2);color:var(--ink);border-color:var(--line)}
+.cm-find{border-bottom:1px solid var(--line);box-shadow:inset 3px 0 0 var(--gold,#b8924a)}
+@media(min-width:1000px){#cm-find{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.6fr);column-gap:30px;align-items:start;padding-bottom:18px}
+#cm-find .ba-sh{grid-column:1/-1;margin-bottom:12px}
+#cm-find .cm-ff{flex-direction:column;align-items:stretch;gap:12px}
+#cm-find .cm-ff select,#cm-find .cm-ff input{min-width:0;width:100%}
+#cm-res .cm-val{margin-top:0}#cm-res>.cm-hint:first-child{margin-top:0}#cm-res .cm-rs{margin-bottom:6px}#cm-res>.cm-hint:last-child{margin-bottom:0}}
