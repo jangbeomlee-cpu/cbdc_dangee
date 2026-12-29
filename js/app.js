@@ -3149,6 +3149,12 @@
       ["지명입찰","종합공사","종합공사",3e8,0],["지명입찰","기타 공사","전문공사,전기·통신·소방공사",1e8,0],["지명입찰","용역·물품 제조·구매","건설기술용역,안전점검·정밀안전진단용역,일반용역,물품(일반 구매)",1e8,0],
       ["수의계약","종합공사","종합공사",2e8,0],["수의계약","전문공사","전문공사",1e8,0],["수의계약","기타 공사","전기·통신·소방공사",8e7,0],["수의계약","용역·물품 제조·구매","건설기술용역,안전점검·정밀안전진단용역,일반용역,물품(일반 구매)",2e7,0]
     ].map(function(x,k){return {id:"a"+k,k:x[0],n:x[1],c:x[2],v:x[3],i:x[4]};}),
+    p:[
+      ["집행계획 초안 작성","사업 목적·내용, 추정가격, 계약방법·낙찰자 결정방법 등을 담아 집행계획(안) 작성","계약방법은 ‘금액 기준표’ 참고"],
+      ["계약심사 및 일상감사 의뢰","집행계획(안)으로 계약심사와 일상감사를 의뢰(대상인 경우)","일상감사 범위는 ‘공사 일상감사의 범위’ 참고"],
+      ["집행계획 보고","계약심사·일상감사 결과를 반영해 집행계획 보고","계약심사 및 일상감사 의뢰 첨부, 계약부서 협조"],
+      ["발주의뢰","보고된 집행계획에 따라 계약부서에 발주의뢰",""]
+    ].map(function(x,k){return {id:"p"+k,t:x[0],d:x[1],w:x[2]};}),
     h:[]};
   function cmNum(v){return v==null||v===""||!isFinite(+v)?null:Math.max(0,Math.round(+v));}
   function cmStr(v,n){return String(v==null?"":v).slice(0,n||200);}
@@ -3158,6 +3164,7 @@
       r:o.r.filter(function(x){return x&&x.c&&x.m;}).slice(0,300).map(function(x,k){return {id:cmStr(x.id||("r"+k),20),c:cmStr(x.c,60),m:cmStr(x.m,80),a:cmNum(x.a),ai:x.ai?1:0,b:cmNum(x.b),bi:x.bi?1:0,o:x.o?1:0,t:cmStr(x.t,300),w:cmStr(x.w,300)};}),
       s:o.s.filter(function(x){return x&&x.h;}).slice(0,100).map(function(x,k){return {id:cmStr(x.id||("s"+k),20),g:CMG.indexOf(x.g)>=0?x.g:"유의사항",h:cmStr(x.h,80),it:cmStr(x.it,4000)};}),
       a:o.a.filter(function(x){return x&&x.k&&x.n;}).slice(0,100).map(function(x,k){return {id:cmStr(x.id||("a"+k),20),k:cmStr(x.k,30),n:cmStr(x.n,60),c:cmStr(x.c,300),v:cmNum(x.v),i:x.i?1:0};}),
+      p:(Array.isArray(o.p)?o.p:JSON.parse(JSON.stringify(CMDEF.p))).filter(function(x){return x&&x.t;}).slice(0,40).map(function(x,k){return {id:cmStr(x.id||("p"+k),20),t:cmStr(x.t,80),d:cmStr(x.d,600),w:cmStr(x.w,300)};}),
       h:(Array.isArray(o.h)?o.h:[]).filter(function(x){return x&&(x.d||x.t);}).slice(-50).map(function(x){return {d:/^\d{4}-\d{2}-\d{2}$/.test(x.d||"")?x.d:"",t:cmStr(x.t,300)};})};
   }
   function cmG(){return cmOk(cms)||JSON.parse(JSON.stringify(CMDEF));}
@@ -3206,11 +3213,11 @@
     if(cats.indexOf(cmCat)<0)cmCat=cats[0]||"";
     var last=G.h.length?G.h[G.h.length-1]:null,cust=!!cmOk(cms);
     var h='<div class="ba cm">'+txHero(esc(allName)+" · 계약","계약방법 안내",'기준 자료: '+esc(G.src||"계약방법 등 정리사항")+(G.d?' ('+esc(dots(G.d))+')':''),
-      [["계약방법",ms.length+'<small>가지</small>'],["금액 기준",G.r.length+'<small>건</small>'],["낙찰자 결정",G.s.filter(function(s){return s.g==="낙찰자 결정";}).length+'<small>가지</small>'],
+      [["계약방법",ms.length+'<small>가지</small>'],["금액 기준",G.r.length+'<small>건</small>'],["발주의뢰 절차",G.p.length+'<small>단계</small>'],
        ["최근 개정",last?esc(last.d?dots(last.d):"날짜 없음"):(cust?"수정됨":"기본 자료")]],
       '<button class="cbtn" type="button" data-cmedit="1">지침 수정</button>');
     if(cmMsg)h+='<p class="cm-msg" role="status">'+esc(cmMsg)+'</p>';
-    h+='<nav class="cm-nav" aria-label="계약방법 바로가기"><button type="button" data-cmgo="cm-lad">금액 기준표</button><button type="button" class="cm-fbtn" data-cmopen="1" aria-expanded="'+cmOpen+'">'+(cmOpen?"금액으로 찾기 닫기":"🔍 금액으로 찾기")+'</button>'+
+    h+='<nav class="cm-nav" aria-label="계약방법 바로가기"><button type="button" data-cmgo="cm-lad">금액 기준표</button>'+(G.p.length?'<button type="button" data-cmgo="cm-po">발주의뢰 절차</button>':'')+'<button type="button" class="cm-fbtn" data-cmopen="1" aria-expanded="'+cmOpen+'">'+(cmOpen?"금액으로 찾기 닫기":"🔍 금액으로 찾기")+'</button>'+
       CMG.filter(function(g){return G.s.some(function(s){return s.g===g;})||g==="일상감사";}).map(function(g){return '<button type="button" data-cmgo="cm-g-'+CMG.indexOf(g)+'">'+esc(g)+'</button>';}).join("")+
       (G.h.length?'<button type="button" data-cmgo="cm-his">개정 이력</button>':'')+
       '<label class="cm-q"><span>찾기</span><input id="cm-q" type="search" placeholder="예) 적격심사, 1.6억, 관급자재" autocomplete="off"></label></nav><p class="cm-qn" id="cm-qn" hidden></p>';
@@ -3221,6 +3228,10 @@
       '<div id="cm-res" aria-live="polite">'+cmResult(G)+'</div></section>';
     /* 금액 기준표(2026-12 개편): 계약방법을 열로 한 표 2개(일반 계약 / 나라장터 구매). 칸에는 금액 구간만, 조건부는 칸 안 '특례' 줄 */
     h+='<section class="ba-sec" id="cm-lad"><div class="ba-sh"><h3>금액 기준표</h3><span>추정가격 기준 · 칸을 누르면 그 금액으로 찾습니다</span>'+(cmOpen?'':'<button type="button" class="cbtn cm-x" data-cmopen="1">🔍 금액으로 찾기</button>')+'</div>'+cmMatrix(G,cats)+'</section>';
+    if(G.p.length)h+='<section class="ba-sec" id="cm-po"><div class="ba-sh"><h3>발주의뢰 절차</h3><span>위에서부터 순서대로 진행 · 모두 '+G.p.length+'단계</span><button type="button" class="cbtn cm-x" data-cmedit="po">✎ 절차 수정</button></div>'+
+      '<ol class="cm-flow" aria-hidden="true">'+G.p.map(function(x,k){return '<li><b>'+(k+1)+'</b><span>'+esc(x.t)+'</span></li>';}).join("")+'</ol>'+
+      '<div class="cm-tw"><table class="cm-pt"><colgroup><col class="c1"><col class="c2"><col><col class="c4"></colgroup><thead><tr><th>순서</th><th>단계</th><th>주요 내용</th><th>첨부·협조</th></tr></thead><tbody>'+
+      G.p.map(function(x,k){return '<tr data-cmh><td class="no"><b>'+(k+1)+'</b></td><th scope="row">'+esc(x.t)+'</th><td>'+cmLine(x.d||"")+'</td><td class="w">'+(x.w?String(x.w).split(/\s*,\s*/).map(function(y){return '<span>'+esc(y)+'</span>';}).join(""):'<em>–</em>')+'</td></tr>';}).join("")+'</tbody></table></div></section>';
     CMG.forEach(function(g,gi){var S=G.s.filter(function(s){return s.g===g;});if(!S.length&&g!=="일상감사")return;
       h+='<section class="ba-sec" id="cm-g-'+gi+'"><div class="ba-sh"><h3>'+esc(g==="계약방법"?"계약방법별 설명":g==="낙찰자 결정"?"낙찰자 결정방법":g==="일상감사"?"공사 일상감사의 범위":g)+'</h3></div>';
       if(g==="일상감사"&&G.a.length){var K=[];G.a.forEach(function(a){if(K.indexOf(a.k)<0)K.push(a.k);});
@@ -3270,6 +3281,9 @@
       '<section class="ba-sec"><div class="ba-sh"><h3>설명 카드</h3><span>한 줄에 한 항목 · ‘- ’로 시작하면 아래 항목 · ‘※’는 참고 · **굵게**</span></div><div class="cm-es">'+
       G.s.map(function(s,k){return '<div class="cm-e" data-cms="'+esc(s.id)+'"><div class="cm-frow"><label>분류<select class="f-g">'+CMG.map(function(g){return '<option'+(g===s.g?" selected":"")+'>'+esc(g)+'</option>';}).join("")+'</select></label><label class="w">제목<input class="f-h" value="'+esc(s.h)+'" required maxlength="80"></label>'+ops("s",k,G.s.length)+'</div><textarea class="f-it" rows="'+Math.min(12,Math.max(3,s.it.split("\n").length+1))+'" aria-label="'+esc(s.h)+' 내용">'+esc(s.it)+'</textarea></div>';}).join("")+
       '</div><button type="button" class="cbtn" data-cmop="add:s">+ 설명 카드 추가</button></section>'+
+      '<section class="ba-sec" id="cmf-po"><div class="ba-sh"><h3>발주의뢰 절차</h3><span>위에서부터 순서대로 · 첨부·협조는 쉼표로 나누면 따로 표시</span></div><div class="svc-wrap"><table class="cm-et cm-ep"><thead><tr><th>순서</th><th>단계</th><th>주요 내용</th><th>첨부·협조</th><th></th></tr></thead><tbody>'+
+      G.p.map(function(x,k){return '<tr data-cmp="'+esc(x.id)+'"><td class="ck"><b>'+(k+1)+'</b></td><td><input class="f-t" value="'+esc(x.t)+'" required maxlength="80" aria-label="단계"></td><td><textarea class="f-d" rows="2" aria-label="주요 내용">'+esc(x.d)+'</textarea></td><td><input class="f-w" value="'+esc(x.w)+'" aria-label="첨부·협조"></td><td>'+ops("p",k,G.p.length)+'</td></tr>';}).join("")+
+      '</tbody></table></div><button type="button" class="cbtn" data-cmop="add:p">+ 단계 추가</button></section>'+
       '<section class="ba-sec"><div class="ba-sh"><h3>일상감사 기준</h3><span>적용 구분=금액 기준표의 구분 이름(쉼표로 여러 개)</span></div><div class="svc-wrap"><table class="cm-et"><thead><tr><th>종류</th><th>구분 이름</th><th>적용 구분</th><th>추정가격</th><th></th><th></th></tr></thead><tbody>'+
       G.a.map(function(a,k){return '<tr data-cma="'+esc(a.id)+'"><td><select class="f-k">'+["일반입찰","지명입찰","수의계약"].concat(["일반입찰","지명입찰","수의계약"].indexOf(a.k)<0?[a.k]:[]).map(function(x){return '<option'+(x===a.k?" selected":"")+'>'+esc(x)+'</option>';}).join("")+'</select></td>'+
         '<td><input class="f-n" value="'+esc(a.n)+'" required aria-label="구분 이름"></td><td><input class="f-c" value="'+esc(a.c)+'" aria-label="적용 구분"></td><td><input class="f-v n" value="'+esc(cmAmtIn(a.v))+'" aria-label="추정가격"></td>'+
@@ -3290,6 +3304,7 @@
         if((a&&av==null)||(b&&bv==null))bad=bad||"금액을 읽을 수 없는 줄이 있습니다: "+(a&&av==null?a:b);
         return {id:tr.getAttribute("data-cmr"),c:q(".f-c").value.trim(),m:q(".f-m").value.trim(),a:av,ai:+q(".f-ai").value,b:bv,bi:+q(".f-bi").value,o:q(".f-o").checked?1:0,t:q(".f-t").value.trim(),w:q(".f-w").value.trim()};}),
       s:Array.prototype.map.call(f.querySelectorAll("[data-cms]"),function(d){return {id:d.getAttribute("data-cms"),g:d.querySelector(".f-g").value,h:d.querySelector(".f-h").value.trim(),it:d.querySelector(".f-it").value};}),
+      p:Array.prototype.map.call(f.querySelectorAll("tr[data-cmp]"),function(tr){return {id:tr.getAttribute("data-cmp"),t:tr.querySelector(".f-t").value.trim(),d:tr.querySelector(".f-d").value.trim(),w:tr.querySelector(".f-w").value.trim()};}),
       a:Array.prototype.map.call(f.querySelectorAll("tr[data-cma]"),function(tr){var v=tr.querySelector(".f-v").value.trim(),vv=v?cmParse(v):null;if(v&&vv==null)bad=bad||"금액을 읽을 수 없습니다: "+v;
         return {id:tr.getAttribute("data-cma"),k:tr.querySelector(".f-k").value,n:tr.querySelector(".f-n").value.trim(),c:tr.querySelector(".f-c").value.trim(),v:vv,i:+tr.querySelector(".f-i").value};})};
     o.bad=bad;return o;
@@ -3315,16 +3330,16 @@
     if((t=e.target.closest("[data-cmfind]"))){var p=t.getAttribute("data-cmfind").split("|");cmCat=p[0];cmAmt=cmAmtIn(+p[1]);cmOpen=true;renderCm();cmFocus("cm-find");return;}
     if(e.target.closest("[data-cmopen]")){cmOpen=!cmOpen;renderCm();if(cmOpen){cmFocus("cm-find");var ai=document.getElementById("cm-amt");if(ai)ai.focus({preventScroll:true});}return;}
     if(e.target.closest("[data-cmclose]")){cmOpen=false;renderCm();cmFocus("cm-lad");return;}
-    if(e.target.closest("[data-cmedit]")){cmEd=true;cmDraft=null;cmMsg="";cmRsAsk=false;renderCm();window.scrollTo(0,document.getElementById("tc-cm").getBoundingClientRect().top+window.scrollY-80);return;}
+    if((t=e.target.closest("[data-cmedit]"))){var toPo=t.getAttribute("data-cmedit")==="po";cmEd=true;cmDraft=null;cmMsg="";cmRsAsk=false;renderCm();if(toPo){cmFocus("cmf-po");return;}window.scrollTo(0,document.getElementById("tc-cm").getBoundingClientRect().top+window.scrollY-80);return;}
     if(e.target.closest("[data-cmno]")){cmEd=false;cmDraft=null;cmMsg="";cmRsAsk=false;renderCm();return;}
     if(e.target.closest("[data-cmrs]")){var f0=document.getElementById("cmf");if(f0)cmDraft=cmRead(f0);cmRsAsk=true;renderCm();return;}
     if(e.target.closest("[data-cmrsno]")){var f1=document.getElementById("cmf");if(f1)cmDraft=cmRead(f1);cmRsAsk=false;renderCm();return;}
     if(e.target.closest("[data-cmrsok]")){cms=[];put(CMKEY);cmEd=false;cmDraft=null;cmRsAsk=false;cmMsg="처음 자료(계약방법 등 정리사항)로 되돌렸습니다.";renderCm();return;}
     if((t=e.target.closest("[data-cmop]"))){var f=document.getElementById("cmf");if(!f)return;var D=cmRead(f),q=t.getAttribute("data-cmop").split(":"),L=D[q[1]],k=+q[2];
-      if(q[0]==="add"){var nw=q[1]==="r"?{id:cmNid(L,"r"),c:cmCat||"",m:"",a:null,ai:0,b:null,bi:1,o:0,t:"",w:""}:q[1]==="s"?{id:cmNid(L,"s"),g:"유의사항",h:"",it:""}:{id:cmNid(L,"a"),k:"일반입찰",n:"",c:"",v:null,i:1};L.push(nw);}
+      if(q[0]==="add"){var nw=q[1]==="r"?{id:cmNid(L,"r"),c:cmCat||"",m:"",a:null,ai:0,b:null,bi:1,o:0,t:"",w:""}:q[1]==="s"?{id:cmNid(L,"s"),g:"유의사항",h:"",it:""}:q[1]==="p"?{id:cmNid(L,"p"),t:"",d:"",w:""}:{id:cmNid(L,"a"),k:"일반입찰",n:"",c:"",v:null,i:1};L.push(nw);}
       else if(q[0]==="del")L.splice(k,1);else{var j=q[0]==="up"?k-1:k+1;if(j>=0&&j<L.length){var x=L[k];L[k]=L[j];L[j]=x;}}
       delete D.bad;cmDraft=D;var sy=window.scrollY;renderCm();window.scrollTo(0,sy);
-      if(q[0]==="add"){var rows=document.querySelectorAll(q[1]==="r"?"#cmf tr[data-cmr]":q[1]==="s"?"#cmf [data-cms]":"#cmf tr[data-cma]"),last=rows[rows.length-1];if(last){last.scrollIntoView({block:"center",inline:"nearest"});var i0=last.querySelector("input,select");if(i0)i0.focus();}}
+      if(q[0]==="add"){var rows=document.querySelectorAll(q[1]==="r"?"#cmf tr[data-cmr]":q[1]==="s"?"#cmf [data-cms]":q[1]==="p"?"#cmf tr[data-cmp]":"#cmf tr[data-cma]"),last=rows[rows.length-1];if(last){last.scrollIntoView({block:"center",inline:"nearest"});var i0=last.querySelector("input,select");if(i0)i0.focus();}}
       return;}
   });
   document.addEventListener("submit",function(e){if(e.target.id!=="cmf")return;e.preventDefault();
